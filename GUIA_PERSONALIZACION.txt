@@ -1,0 +1,280 @@
+==============================================================
+           SOLUS - GUÍA DEL SISTEMA DE PERSONALIZACIÓN
+==============================================================
+
+Todo lo visual de Solus se ajusta desde un solo archivo de
+configuración. Esta guía explica dónde está, cómo editarlo sin
+romper nada y qué hace cada opción, con ejemplos listos para copiar.
+
+Algunas opciones ya tienen controles dentro de Solus:
+
+    Menú ⋯  →  Personalización
+
+Ahí están Opacidad, Difuminar, Fondo de los elementos y Viñeta,
+con una vista previa en vivo en cada fila. El resto se ajusta con
+el archivo, como explica esta guía.
+
+
+--------------------------------------------------------------
+ 1. DÓNDE ESTÁ Y CÓMO SE EDITA
+--------------------------------------------------------------
+
+El archivo está en:
+
+    %APPDATA%\Solus\config.json
+
+La forma más fácil de abrirlo:
+
+    Menú ⋯  →  Editar configuración (archivo)
+
+Se abre en el Bloc de notas. Cambias lo que quieras, guardas con
+Ctrl+S y en Solus pulsas:
+
+    Ctrl+Shift+R   (o menú ⋯ → Recargar interfaz)
+
+Los cambios se ven al instante, sin cerrar Solus ni perder tus
+pestañas.
+
+Excepción: los cambios de la sección "privacidad" se aplican al
+cerrar y volver a abrir Solus.
+
+
+--------------------------------------------------------------
+ 2. REGLAS PARA NO ROMPER EL ARCHIVO
+--------------------------------------------------------------
+
+El archivo usa un formato llamado JSON. Es estricto, así que
+conviene seguir estas reglas:
+
+- Los textos y los colores van entre comillas dobles:
+      "fuente": "Segoe UI"
+      "acento": "#ff7a1a"
+
+- Los números van SIN comillas, y los decimales con punto:
+      "grosor_linea": 2
+      "velo_superior": 0.35
+
+- Sí y no se escriben true y false, en minúsculas y sin comillas:
+      "brillo_linea": true
+
+- Cada opción termina con una coma, MENOS la última de cada grupo
+  (la que va justo antes de un "}").
+
+- En las rutas de archivos, cada barra invertida va doble:
+      "ruta": "C:\\Users\\Usuario\\Pictures\\fondo.gif"
+
+- No borres las llaves { } ni cambies los nombres de las opciones.
+
+Si te equivocas, no pasa nada grave: Solus guarda una copia de tu
+archivo en %APPDATA%\Solus\config.con-error.json y arranca con los
+valores por defecto. Corriges la copia, la renombras a config.json
+y listo. Además, el registro de diagnóstico dice en qué línea y
+columna estaba el error:
+
+    Get-Content "$env:LOCALAPPDATA\Solus\registro.txt" -Tail 5
+
+Consejo: antes de hacer muchos cambios, copia el archivo a otro
+lugar como respaldo.
+
+
+--------------------------------------------------------------
+ 3. LOS COLORES
+--------------------------------------------------------------
+
+Los colores se escriben en formato hexadecimal: un # seguido de
+seis caracteres (dos para el rojo, dos para el verde, dos para el
+azul):
+
+    "#ffffff"  blanco        "#000000"  negro
+    "#ff7a1a"  naranja Solus "#3de8ff"  celeste neón
+    "#ff2e88"  rosa neón     "#a855f7"  violeta
+    "#22c55e"  verde         "#facc15"  amarillo
+
+Para encontrar el código de cualquier color, busca "selector de
+color" en DuckDuckGo: te sale una paleta que te da el código.
+
+
+--------------------------------------------------------------
+ 4. EL FONDO  (sección "fondo")
+--------------------------------------------------------------
+
+Lo más cómodo es cambiarlo con CLIC DERECHO sobre el fondo de una
+pestaña nueva (Cambiar fondo, ajuste, pausar video). Desde el
+archivo tienes además:
+
+  "ruta"             Archivo de imagen, GIF o video (mp4, webm).
+                     Vacío ("") = el degradado de Solus.
+
+  "ajuste"           Cómo se acomoda:
+                       "cubrir"   llena la ventana (puede recortar)
+                       "ajustar"  se ve entero (puede dejar bordes)
+                       "centrar"  tamaño original, centrado
+                       "estirar"  se deforma para llenar
+
+  "oscurecer"        De 0 a 1. Oscurece el fondo. Útil con fondos
+                     muy claros. Ejemplo: 0.3
+
+  "desenfoque"       Píxeles de desenfoque del fondo. 0 = nítido.
+                     Ejemplo: 8
+
+  "pausar_sin_foco"  true = el video de fondo se pausa cuando usas
+                     otra aplicación (ahorra recursos al jugar).
+
+  "vineta"           De 0 a 1. Oscurece los bordes de todo el fondo
+                     y deja el centro iluminado. (Personalización →
+                     Viñeta)
+
+
+--------------------------------------------------------------
+ 5. LA PARTE DE ARRIBA  (sección "tema")
+--------------------------------------------------------------
+
+---- Colores generales ----
+
+  "acento"           Color de detalles: barrita de cuentas, puntito
+                     de carga, selecciones, línea... Por defecto
+                     "#ff7a1a" (naranja).
+
+  "color_alerta"     Color del escudito cuando una página pide algo.
+                     Por defecto "#3de8ff" (celeste).
+
+---- Letras ----
+
+  "texto_activa"     Color de letras de la pestaña en la que estás.
+  "texto_inactiva"   Color de letras de las demás pestañas.
+  "texto_barra"      Color de letras e iconos de la barra de
+                     direcciones y de los botones.
+
+  "sombra_texto"     true = sombra suave detrás de letras e iconos.
+                     Ayuda muchísimo a leer sobre fondos con zonas
+                     claras y oscuras.
+
+  "fuente"           Cualquier fuente instalada en Windows, con su
+                     nombre exacto. Ejemplos: "Segoe UI",
+                     "Segoe UI Variable Text", "Calibri", "Consolas",
+                     "Bahnschrift", "Cascadia Code".
+                     Para ver tus fuentes: Configuración de Windows →
+                     Personalización → Fuentes.
+
+  "tamano_fuente"    Tamaño de letra en píxeles. Por defecto 13.
+
+---- Fondo de la parte de arriba ----
+
+  "velo_superior"        De 0 a 1. Oscurece toda la zona de pestañas
+                         y barra. 0 = totalmente transparente.
+                         (Personalización → Opacidad)
+  "desenfoque_superior"  Efecto cristal esmerilado, en píxeles (0 a 30).
+                         (Personalización → Difuminar)
+  "fondo_elementos"      De 0 a 1. Fondo propio de las pestañas y de la
+                         caja de direcciones. (Personalización → Fondo
+                         de los elementos)
+
+---- Al pasar el mouse ----
+
+  "color_hover"          Color del velo que aparece detrás de una
+                         pestaña o botón al pasar el mouse.
+                         Normalmente "#000000" (negro).
+  "oscurecer_hover"      De 0 a 1. Qué tan fuerte es ese velo.
+  "activa_siempre_oscura" true = la pestaña activa y la barra mientras
+                         escribes se quedan siempre con el velo.
+  "transicion_ms"        Velocidad del efecto, en milisegundos.
+                         0 = instantáneo.
+
+---- La línea estilo Opera GX ----
+
+  "linea"            false = la quita.
+  "color_linea"      Su color. Vacío ("") = usa el color de acento.
+  "grosor_linea"     Grosor en píxeles. Por defecto 1.
+  "opacidad_linea"   De 0 a 1.
+  "brillo_linea"     true = brilla como neón.
+  "desvanecer_linea" Hacia dónde se desvanece:
+                       "derecha"   fuerte a la izquierda (como Opera)
+                       "izquierda" al revés
+                       "centro"    fuerte en el medio
+                       "no"        sólida
+
+---- Animaciones ----
+
+  "animaciones"      false = sin animaciones al abrir y cerrar
+                     pestañas.
+
+
+--------------------------------------------------------------
+ 6. TEMAS DE EJEMPLO  (listos para copiar)
+--------------------------------------------------------------
+
+Para usar uno: reemplaza las líneas equivalentes dentro de "tema"
+y pulsa Ctrl+Shift+R. Solo cambian el aspecto; tu fondo sigue igual.
+
+---- Atardecer synthwave (combina con el logo) ----
+    "acento": "#ff2e88",
+    "color_alerta": "#3de8ff",
+    "texto_activa": "#ffffff",
+    "texto_inactiva": "#ffc9e3",
+    "texto_barra": "#ffe7f3",
+    "color_linea": "#ff9a2e",
+    "brillo_linea": true,
+    "desvanecer_linea": "derecha",
+    "velo_superior": 0.4,
+
+---- Neón cian ----
+    "acento": "#3de8ff",
+    "color_alerta": "#ff2e88",
+    "texto_activa": "#e6fdff",
+    "texto_inactiva": "#8fdfe8",
+    "texto_barra": "#e6fdff",
+    "color_linea": "#3de8ff",
+    "brillo_linea": true,
+    "grosor_linea": 2,
+
+---- Cristal minimalista ----
+    "acento": "#ffffff",
+    "velo_superior": 0.15,
+    "desenfoque_superior": 14,
+    "oscurecer_hover": 0.3,
+    "linea": false,
+    "sombra_texto": true,
+
+---- Para fondos muy claros ----
+    "texto_activa": "#111111",
+    "texto_inactiva": "#333333",
+    "texto_barra": "#111111",
+    "color_hover": "#ffffff",
+    "oscurecer_hover": 0.5,
+    "velo_superior": 0,
+    "sombra_texto": false,
+
+
+--------------------------------------------------------------
+ 7. OPCIONES QUE NO SON DE APARIENCIA
+--------------------------------------------------------------
+
+Para que las reconozcas al abrir el archivo (no hace falta tocarlas):
+
+  "privacidad"         incognito, escudo, anuncios, señal GPC,
+                       SmartScreen. Ver LEEME.txt.
+  "historial"          guardar y días antes de borrarse (15).
+  "buscador"           el buscador de la barra (DuckDuckGo).
+  "excepciones"        lo que permitiste "siempre" en cada sitio
+                       desde el escudo. Borrar una línea = revocarla.
+  "iconos_servicios"   y "catalogo_google": logos que Solus aprende
+                       solo. Si los borras, se vuelven a aprender.
+  "version"            la usa Solus para actualizaciones. No tocar.
+
+
+--------------------------------------------------------------
+ 8. SI ALGO SE VE MAL
+--------------------------------------------------------------
+
+- No se ve el cambio: ¿guardaste el archivo y pulsaste
+  Ctrl+Shift+R?
+- Volvió todo a como venía: había un error de escritura. Busca
+  config.con-error.json (sección 2).
+- No se leen las letras: activa "sombra_texto", sube
+  "velo_superior" o cambia los colores de texto.
+- Una fuente no cambia: el nombre debe ser exacto, como aparece
+  en la lista de fuentes de Windows.
+- Quieres empezar de cero: borra config.json (y la carpeta
+  %APPDATA%\NavegadorRust si todavía existe, porque Solus copiaría
+  de ahí tu configuración vieja). Al abrirse, Solus crea uno nuevo
+  con todo por defecto.

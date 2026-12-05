@@ -1,0 +1,18 @@
+# Lo que genera la compilación (2,5 GB, se puede rehacer siempre)
+/target
+
+# Capturas de prueba (pueden mostrar tus pestañas o cuentas)
+/prueba_*.png
+*.png.bak
+
+# Ajustes locales de las herramientas
+/.claude/
+
+# Por si alguna vez se copian aquí datos de Solus (cuentas, historial, sesión...)
+*.bin
+*.bak
+config.json
+registro.txt
+
+# Paquetes de la beta
+/dist/

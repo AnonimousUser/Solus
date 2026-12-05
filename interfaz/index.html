@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Solus</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Fondo global: cubre toda la ventana, siempre -->
+  <div id="fondo"></div>
+  <div id="fondo-velo"></div>
+  <div id="fondo-vineta"></div>
+  <!-- Lo que se pone entre tu fondo y una página web transparente (Personalización → Páginas) -->
+  <div id="velo-pagina"></div>
+
+  <!-- Parte superior: pestañas y barra de direcciones -->
+  <header id="superior">
+    <!-- Efectos sobre la barra (Personalización > Tema > Efectos) -->
+    <canvas id="efectos"></canvas>
+    <div id="fila-pestanas">
+      <button class="boton" id="btn-flecha" title="Marcadores">
+        <img src="solus.svg" alt="Solus" id="logo-solus">
+      </button>
+      <div id="pestanas"></div>
+      <button class="boton" id="btn-mas" title="Nueva pestaña">
+        <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>
+      </button>
+      <div id="arrastre"></div>
+      <span id="insignia-privada" hidden>Privada</span>
+      <!-- Acceso rápido: se despliega al pasar el ratón (sin clic). Alt+1…9 abren cada página -->
+      <button class="boton" id="btn-rapidos" title="Acceso rápido (Alt+1…9)">
+        <svg viewBox="0 0 16 16"><path d="M9.2 1.8L3.6 9.1h4.1l-1 5.1 5.7-7.3H8.3z"/></svg>
+      </button>
+      <button class="boton" id="btn-lupa" title="Pestañas e historial (Ctrl+H)">
+        <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>
+      </button>
+      <div id="controles">
+        <!-- Botones de ventana con el mismo trazo que el resto de iconos de Solus -->
+        <button class="boton control" data-accion="minimizar" title="Minimizar">
+          <svg viewBox="0 0 16 16"><path d="M3.5 8h9"/></svg>
+        </button>
+        <button class="boton control" data-accion="maximizar" id="btn-max" title="Maximizar">
+          <svg viewBox="0 0 16 16" class="maximizar"><rect x="3.5" y="3.5" width="9" height="9" rx="2"/></svg>
+          <svg viewBox="0 0 16 16" class="restaurar"><rect x="3" y="5.5" width="7.5" height="7.5" rx="1.8"/><path d="M5.6 3h5.2A2.2 2.2 0 0 1 13 5.2v5.2"/></svg>
+        </button>
+        <button class="boton control cerrar" data-accion="cerrar" title="Cerrar">
+          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- La línea de color entre las pestañas y la barra (como en Opera GX) -->
+    <div id="linea"></div>
+
+    <div id="fila-barra">
+      <!-- Grupos de botones: al pasar el ratón se ilumina la zona, y más el botón que tienes debajo -->
+      <div class="grupo" id="grupo-navegacion">
+      <button class="boton" id="btn-atras" title="Atrás (Alt+←)">
+        <svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg>
+      </button>
+      <button class="boton" id="btn-adelante" title="Adelante (Alt+→)">
+        <svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>
+      </button>
+      <button class="boton" id="btn-recargar" title="Recargar (F5)">
+        <svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5"/></svg>
+      </button>
+      </div>
+      <div id="caja-direccion" class="boton">
+        <!-- Buscador: su logo; clic = elegir otro (por defecto o solo para la siguiente búsqueda) -->
+        <button class="boton icono-barra" id="btn-buscador" title="Cambiar de buscador">
+          <img id="logo-buscador" alt="" hidden>
+          <svg viewBox="0 0 16 16" class="lupa" id="lupa-buscador"><circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/></svg>
+        </button>
+        <input id="direccion" spellcheck="false" autocomplete="off"
+               placeholder="Busca con DuckDuckGo o escribe una dirección">
+        <!-- Zona del final de la barra: iconos que hacen cosas -->
+        <!-- Estrella: guardar esta página en tus marcadores (rellena = ya guardada) -->
+        <button class="boton icono-barra" id="btn-estrella" title="Guardar en marcadores">
+          <svg viewBox="0 0 16 16"><path d="M8 1.9l1.85 3.75 4.13.6-2.99 2.92.7 4.12L8 11.34l-3.69 1.95.7-4.12L2.02 6.25l4.13-.6z"/></svg>
+        </button>
+        <!-- Marca dónde termina la barra de direcciones (solo decorativa) -->
+        <span id="fin-barra" aria-hidden="true"></span>
+      </div>
+      <div class="grupo" id="grupo-derecha">
+      <!-- Descargas: anillo de progreso mientras descarga; puntito = terminó algo que no has visto -->
+      <button class="boton" id="btn-descargas" title="Descargas">
+        <svg viewBox="0 0 16 16"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10"/></svg>
+      </button>
+      <!-- Escudo y menú, fuera de la barra de direcciones -->
+      <button class="boton" id="btn-escudo" title="Escudo de Solus">
+        <svg viewBox="0 0 16 16"><path d="M8 1.8l5 1.9v3.9c0 3.2-2.1 5.4-5 6.6-2.9-1.2-5-3.4-5-6.6V3.7z"/></svg>
+      </button>
+      <button class="boton" id="btn-menu" title="Menú">
+        <svg viewBox="0 0 16 16" class="relleno"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>
+      </button>
+      <!-- Cuentas: tira desplegable, foto y barrita -->
+      <div id="tira-cuentas"></div>
+      <button class="boton" id="btn-cuenta" title="Cuentas">
+        <svg viewBox="0 0 16 16" id="icono-persona"><circle cx="8" cy="5.5" r="2.7"/><path d="M2.8 13.6c.8-2.5 2.8-3.8 5.2-3.8s4.4 1.3 5.2 3.8"/></svg>
+        <img id="foto-cuenta" alt="" hidden>
+        <!-- Marco de tu foto (Personalización > Tema > Marco de tu foto), encima de ella -->
+        <span id="marco-cuenta" aria-hidden="true"></span>
+      </button>
+      <button id="barrita" title="Cambiar de tipo de cuenta"></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bienvenida: solo la primera vez que se abre Solus -->
+  <div id="bienvenida" hidden>
+    <div class="bv-tarjeta">
+      <!-- Idioma: se elige aquí mismo, antes de leer nada -->
+      <div class="bv-idiomas" data-sin-traducir>
+      </div>
+      <div class="bv-puntos"><i></i><i></i><i></i><i></i></div>
+
+      <section class="bv-paso" data-paso="0">
+        <img src="solus.svg" alt="" class="bv-logo">
+        <h1>Bienvenido a Solus</h1>
+        <p class="bv-lema">Un navegador ligero, privado y hecho para que se vea como tú quieras.</p>
+        <p>Antes de empezar, te contamos un par de cosas y eliges cómo quieres usarlo. Es solo un momento.</p>
+      </section>
+
+      <section class="bv-paso" data-paso="1">
+        <div class="bv-etiqueta">BETA</div>
+        <h2>Esta es una versión de prueba</h2>
+        <p>Solus está en <b>beta</b>: todavía tiene <b>fallos</b> y cosas a medio pulir. Puede que alguna web no se vea bien
+          o que algo se cierre de golpe. Si te pasa, cuéntaselo a quien te lo pasó: así se arregla para todos.</p>
+        <p>El autor de Solus es <b>anónimo</b>. No hay empresa detrás, ni publicidad, ni se recoge nada de lo que haces.</p>
+        <p>Solus se ha programado con <b>Claude Code</b>, la herramienta de programación de Anthropic.</p>
+      </section>
+
+      <section class="bv-paso" data-paso="2">
+        <h2>Lo que trae Solus</h2>
+        <ul class="bv-lista">
+          <li><b>Escudo</b><span>Bloquea anuncios, rastreadores y avisos molestos de cookies.</span></li>
+          <li><b>Webs peligrosas</b><span>Te avisa antes de entrar en estafas, phishing o virus. Se comprueba en tu PC: nadie sabe qué visitas.</span></li>
+          <li><b>Huella oculta</b><span>Las webs ven un PC inventado, no el tuyo, y siempre se intenta la versión segura (https).</span></li>
+          <li><b>Cuentas</b><span>Cambia entre tus cuentas de Google y Microsoft desde la tira de arriba.</span></li>
+          <li><b>A tu gusto</b><span>Fondos (imágenes, GIF o video), colores, línea, iconos, efectos y páginas transparentes.</span></li>
+          <li><b>Lo de siempre</b><span>Marcadores, descargas, historial y pestañas guardadas, todo cifrado y solo en tu PC.</span></li>
+        </ul>
+      </section>
+
+      <section class="bv-paso" data-paso="3">
+        <h2>¿Cómo quieres usar Solus?</h2>
+        <p>Elige una. Las dos traen todas las protecciones; cambia lo que Solus recuerda.</p>
+        <div class="bv-opciones">
+          <button class="bv-opcion" data-modo="maxima">
+            <b>Protección máxima</b>
+            <span>Todas las protecciones activas desde el inicio.</span>
+            <ul><li>Sin historial</li><li>Las cookies se borran al cerrar</li><li>No guarda tus pestañas</li></ul>
+            <small>Tendrás que iniciar sesión en tus cuentas cada vez que abras Solus.</small>
+          </button>
+          <button class="bv-opcion" data-modo="comodidad">
+            <b>Comodidad y protección</b>
+            <span>Las mismas protecciones, pero Solus te recuerda.</span>
+            <ul><li>Guarda tu historial</li><li>Conserva tus cookies y sesiones</li><li>Vuelven tus pestañas al abrir</li></ul>
+            <small>Todo se guarda cifrado y solo en tu PC.</small>
+          </button>
+        </div>
+        <p class="bv-nota">Podrás cambiarlo cuando quieras desde el escudo y el menú ⋯.</p>
+      </section>
+
+      <div class="bv-botones">
+        <button class="bv-boton bv-atras">Atrás</button>
+        <button class="bv-boton bv-siguiente">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bordes invisibles para redimensionar la ventana -->
+  <div class="borde" data-dir="n"></div><div class="borde" data-dir="s"></div>
+  <div class="borde" data-dir="e"></div><div class="borde" data-dir="o"></div>
+  <div class="borde" data-dir="ne"></div><div class="borde" data-dir="no"></div>
+  <div class="borde" data-dir="se"></div><div class="borde" data-dir="so"></div>
+
+  <script src="idioma.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+recursos/scriptlets-ubo.json contiene los "scriptlets" de uBlock Origin 1.76.4
+(c) Raymond Hill y colaboradores — licencia GNU GPL v3 — https://github.com/gorhill/uBlock
+Se sacan con herramientas/scriptlets-ubo.mjs (lee los archivos de uBlock como texto, sin ejecutarlos),
+igual que hace Brave al empaquetar su bloqueador. Al distribuir Solus hay que incluir este aviso y
+el enlace al código de uBlock Origin.

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<title>Pinboard</title>
+<style>
+  /* Los fondos van como background-image: así se ven también con "páginas transparentes" */
+  :root { --acento: #ff7a1a; --fuente: "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: #141418; color: #e8e8ee; font-family: var(--fuente); font-size: 14px; padding: 0 0 60px; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 14px 24px; background-image: linear-gradient(rgba(20,20,24,.92), rgba(20,20,24,.92)); backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,.06); }
+  #punto { width: 16px; height: 16px; border-radius: 5px; border: 0; cursor: pointer; flex: none; }
+  #nombre { font: inherit; font-size: 20px; font-weight: 600; color: #fff; background: transparent; border: 1px solid transparent;
+    border-radius: 6px; padding: 3px 6px; width: 300px; min-width: 120px; flex: 0 1 300px; outline: none; }
+  #nombre:hover { border-color: rgba(255,255,255,.12); }
+  #nombre:focus { border-color: var(--acento); }
+  .boton { font: inherit; font-size: 13px; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; color: #e8e8ee;
+    background-image: linear-gradient(rgba(255,255,255,.08), rgba(255,255,255,.08)); display: inline-flex; align-items: center; gap: 6px; }
+  .boton:hover { background-image: linear-gradient(rgba(255,255,255,.14), rgba(255,255,255,.14)); }
+  .boton.fuerte { background-image: linear-gradient(var(--acento), var(--acento)); color: #111; font-weight: 600; }
+  .boton.fuerte:hover { filter: brightness(1.1); }
+  .boton svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  #pista { color: #8d8d97; font-size: 12px; margin-left: auto; }
+  main { columns: 250px; column-gap: 16px; padding: 20px 24px; }
+  .tarjeta { break-inside: avoid; margin: 0 0 16px; border-radius: 12px; position: relative; overflow: hidden;
+    box-shadow: 0 4px 18px rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.06); transition: transform .12s, opacity .12s; }
+  .tarjeta.arrastrando { opacity: .4; }
+  .tarjeta.encima { transform: translateY(6px); box-shadow: 0 -3px 0 var(--acento), 0 4px 18px rgba(0,0,0,.35); }
+  .nota { padding: 14px 14px 34px; cursor: pointer; }
+  .nota:hover { filter: brightness(1.08); }
+  .nota .vista { white-space: pre-wrap; word-break: break-word; line-height: 1.5; max-height: 260px; overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+  .nota .vista:empty::before { content: attr(data-vacia); color: rgba(255,255,255,.35); }
+  .nota .vista b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .nota .mini { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 8px; margin-top: 8px; }
+  .nota .mas-fotos { font-size: 11px; color: rgba(255,255,255,.55); margin-top: 4px; }
+  /* Editor: la nota abierta como un documento */
+  /* Sin fondo propio: alrededor de la hoja se ve tu fondo de Solus. El tablero de detrás se esconde
+     mientras editas (si no, se vería a través) */
+  #editor { position: fixed; inset: 0; z-index: 25; display: none; flex-direction: column; }
+  #editor.on { display: flex; }
+  body:has(#editor.on) > header, body:has(#editor.on) > main, body:has(#editor.on) > #vacio { visibility: hidden; }
+  #editor .barra { display: flex; align-items: center; gap: 10px; padding: 10px 20px; }
+  #editor .barra .derecha { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  /* Color de la nota: seis puntos dentro de una pastilla (con background-image: si no, las páginas
+     transparentes de Solus los dejaban invisibles) */
+  #editor .colores { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+    background-image: linear-gradient(rgba(255,255,255,.06), rgba(255,255,255,.06)); }
+  #editor .colores button { width: 16px; height: 16px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
+    outline: 2px solid transparent; outline-offset: 2px; transition: transform .1s; }
+  #editor .colores button:hover { transform: scale(1.15); }
+  #editor .colores button.on { outline-color: #fff; }
+  #estado { font-size: 12px; color: #8d8d97; min-width: 70px; text-align: right; }
+  #borrar-nota { padding: 8px 10px; }
+  #borrar-nota:hover, .acciones .borrar:hover { color: #ff6b6b; }
+  /* La hoja: la nota como un papel de su color, centrada */
+  #hoja { flex: 1; overflow-y: auto; padding: 28px 20px 80px; }
+  #papel { max-width: 760px; min-height: 100%; margin: 0 auto; border-radius: 14px; overflow: hidden;
+    background-image: linear-gradient(var(--fondo-nota, rgba(255,200,60,.16)), var(--fondo-nota, rgba(255,200,60,.16))), linear-gradient(#1c1c22, #1c1c22);
+    border: 1px solid rgba(255,255,255,.06); border-top: 4px solid var(--color-nota, #ffc83c); box-shadow: 0 10px 40px rgba(0,0,0,.4);
+    display: flex; flex-direction: column; cursor: text; }
+  #texto { flex: 1; padding: 30px 40px 60px; outline: none; font-size: 16px; line-height: 1.65; min-height: 50vh;
+    white-space: pre-wrap; word-break: break-word; user-select: text; -webkit-user-select: text; caret-color: var(--color-nota, var(--acento)); }
+  /* La primera línea es el título (igual que en la tarjeta del tablero) */
+  #texto > div:first-child { font-size: 22px; font-weight: 650; line-height: 1.35; margin-bottom: 6px; }
+  #texto:empty::before { content: attr(data-vacia); color: rgba(255,255,255,.3); }
+  #texto a { color: inherit; }
+  @media (max-width: 640px) { #hoja { padding: 12px 8px 60px; } #texto { padding: 22px 18px 40px; } #volver span, #imagen-nota span { display: none; } }
+  #texto img { display: block; max-width: 100%; max-height: 70vh; border-radius: 10px; margin: 10px 0; cursor: default; }
+  #texto img.cargando { opacity: .4; }
+  .imagen img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .acciones { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+  .imagen .acciones { top: 6px; bottom: auto; }
+  .tarjeta:hover .acciones, .tarjeta:focus-within .acciones { opacity: 1; }
+  .acciones button { width: 24px; height: 24px; border-radius: 6px; border: 0; cursor: pointer; display: grid; place-items: center; color: #fff;
+    background-image: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)); }
+  .acciones button:hover { background-image: linear-gradient(rgba(0,0,0,.8), rgba(0,0,0,.8)); }
+  .acciones button svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .acciones .color { width: 14px; height: 14px; border-radius: 50%; align-self: center; border: 1px solid rgba(255,255,255,.4); }
+  #vacio { text-align: center; color: #8d8d97; padding: 80px 20px; }
+  #vacio b { display: block; color: #e8e8ee; font-size: 17px; margin-bottom: 6px; font-weight: 600; }
+  #soltar { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; font-size: 18px; color: #fff;
+    background-image: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)); border: 3px dashed var(--acento); }
+  body.soltando #soltar { display: grid; }
+  #grande { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; cursor: zoom-out;
+    background-image: linear-gradient(rgba(0,0,0,.85), rgba(0,0,0,.85)); }
+  #grande img { max-width: 94vw; max-height: 92vh; border-radius: 8px; }
+  #grande.on { display: grid; }
+  #aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 40; padding: 9px 16px; border-radius: 8px;
+    background-image: linear-gradient(#2a2a32, #2a2a32); color: #fff; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.5); display: none; }
+  #aviso.on { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <button id="punto" title="Color del tablero"></button>
+  <input id="nombre" maxlength="60" spellcheck="false" title="Cambiar nombre">
+  <button class="boton fuerte" id="mas-nota"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span>Nota nueva</span></button>
+  <button class="boton" id="mas-imagen"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><circle cx="6" cy="6.5" r="1.2"/><path d="M3 12l3.5-3.5 2.5 2.5 2-2 2.5 2.5"/></svg><span>Añadir imagen</span></button>
+  <input type="file" id="archivo" accept="image/*" multiple hidden>
+  <span id="pista">Pega (Ctrl+V) o arrastra imágenes aquí</span>
+</header>
+<main id="cuadricula"></main>
+<div id="vacio" hidden><b>Este tablero está vacío.</b>Añade una nota o una imagen para empezar.</div>
+<div id="editor">
+  <div class="barra">
+    <button class="boton" id="volver"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg><span>Volver al tablero</span></button>
+    <div class="derecha">
+    <span id="estado"></span>
+    <div class="colores" id="colores-nota" title="Color de la nota"></div>
+    <button class="boton" id="imagen-nota"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="2"/><circle cx="6" cy="6.5" r="1.2"/><path d="M3 12l3.5-3.5 2.5 2.5 2-2 2.5 2.5"/></svg><span>Añadir imagen</span></button>
+    <button class="boton" id="borrar-nota" title="Borrar nota"><svg viewBox="0 0 16 16"><path d="M2.8 4.2h10.4M6.2 4.2V2.8h3.6v1.4M4.2 4.2l.7 8.6c.1.8.6 1.2 1.3 1.2h3.6c.7 0 1.2-.4 1.3-1.2l.7-8.6M6.6 6.8v4.6M9.4 6.8v4.6"/></svg></button>
+    </div>
+  </div>
+  <div id="hoja"><div id="papel"><div id="texto" contenteditable="true" spellcheck="true" data-sin-traducir></div></div></div>
+  <input type="file" id="archivo-nota" accept="image/*" multiple hidden>
+</div>
+<div id="soltar">Suelta las imágenes para añadirlas</div>
+<div id="grande"><img alt=""></div>
+<div id="aviso"></div>
+<script src="idioma.js"></script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const enviar = (tipo, datos = {}) => window.ipc.postMessage('pin:' + JSON.stringify({ tipo, ...datos }));
+const MAX = 15 * 1024 * 1024;
+// Colores de las notas: [fondo, borde]
+const COLORES = {
+  amarillo: ['rgba(255, 200, 60, .16)', '#ffc83c'], rosa: ['rgba(255, 90, 160, .16)', '#ff5aa0'],
+  verde: ['rgba(70, 220, 130, .15)', '#46dc82'], azul: ['rgba(70, 160, 255, .16)', '#46a0ff'],
+  morado: ['rgba(170, 110, 255, .17)', '#aa6eff'], gris: ['rgba(255, 255, 255, .08)', '#9a9aa6'],
+};
+const NOMBRES_COLOR = { amarillo: 'Amarillo', rosa: 'Rosa', verde: 'Verde', azul: 'Azul', morado: 'Morado', gris: 'Gris' };
+const ICONO_BORRAR = '<svg viewBox="0 0 16 16"><path d="M2.8 4.2h10.4M6.2 4.2V2.8h3.6v1.4M4.2 4.2l.7 8.6c.1.8.6 1.2 1.3 1.2h3.6c.7 0 1.2-.4 1.3-1.2l.7-8.6M6.6 6.8v4.6M9.4 6.8v4.6"/></svg>';
+let tablero = null, enfocarNueva = false;
+
+function aviso(texto) {
+  const a = $('#aviso');
+  a.textContent = texto;
+  a.classList.add('on');
+  clearTimeout(aviso.t);
+  aviso.t = setTimeout(() => a.classList.remove('on'), 3000);
+}
+
+function crecer(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+
+// Bloques de una nota (las notas antiguas solo tienen "texto")
+const bloquesDe = (n) => Array.isArray(n.bloques) && n.bloques.length ? n.bloques : [{ t: 'texto', v: n.texto || '' }];
+
+function tarjetaNota(n) {
+  const [fondo, borde] = COLORES[n.color] || COLORES.amarillo;
+  const c = document.createElement('div');
+  c.className = 'tarjeta nota';
+  c.style.backgroundImage = `linear-gradient(${fondo}, ${fondo}), linear-gradient(#1c1c22, #1c1c22)`;
+  c.style.borderTop = `3px solid ${borde}`;
+  const bloques = bloquesDe(n);
+  const texto = bloques.filter((b) => b.t === 'texto').map((b) => b.v).join('\n').trim();
+  const fotos = bloques.filter((b) => b.t === 'imagen');
+  const vista = document.createElement('div');
+  vista.className = 'vista';
+  vista.dataset.sinTraducir = ''; // Es tu nota: nunca se traduce
+  vista.dataset.vacia = Idioma.t('Nota vacía');
+  if (texto) {
+    // La primera línea, en negrita (como el título del documento)
+    const [primera, ...resto] = texto.split('\n');
+    const b = document.createElement('b');
+    b.textContent = primera;
+    vista.appendChild(b);
+    if (resto.length) vista.appendChild(document.createTextNode(resto.join('\n').slice(0, 600)));
+  }
+  c.appendChild(vista);
+  if (fotos.length) {
+    const img = document.createElement('img');
+    img.className = 'mini';
+    img.src = 'imagen/' + fotos[0].archivo;
+    img.loading = 'lazy';
+    img.draggable = false;
+    c.appendChild(img);
+    if (fotos.length > 1) {
+      const m = document.createElement('div');
+      m.className = 'mas-fotos';
+      m.textContent = '+' + (fotos.length - 1);
+      c.appendChild(m);
+    }
+  }
+  c.addEventListener('click', (e) => { if (!e.target.closest('.acciones')) abrirNota(n); });
+  const acc = document.createElement('div');
+  acc.className = 'acciones';
+  for (const [nombre, [, b]] of Object.entries(COLORES)) {
+    const p = document.createElement('button');
+    p.className = 'color';
+    p.style.background = b;
+    p.title = NOMBRES_COLOR[nombre];
+    p.addEventListener('click', () => { n.color = nombre; enviar('editar', { item: n.id, color: nombre }); dibujar(); });
+    acc.appendChild(p);
+  }
+  acc.appendChild(botonBorrar(n));
+  c.appendChild(acc);
+  return c;
+}
+
+// ---------- La nota abierta como documento ----------
+let abierta = null, relojGuardar = null, subiendo = 0, contador = 0;
+const esperando = new Map(); // token → imagen que se está subiendo
+
+function pintarNota(bloques) {
+  const ed = $('#texto');
+  ed.innerHTML = '';
+  for (const b of bloques) {
+    if (b.t === 'imagen') {
+      const d = document.createElement('div');
+      const img = document.createElement('img');
+      img.src = 'imagen/' + b.archivo;
+      img.dataset.archivo = b.archivo;
+      img.draggable = false;
+      d.appendChild(img);
+      ed.appendChild(d);
+    } else {
+      for (const linea of String(b.v || '').split('\n')) {
+        const d = document.createElement('div');
+        if (linea) d.textContent = linea; else d.appendChild(document.createElement('br'));
+        ed.appendChild(d);
+      }
+    }
+  }
+  // Una nota vacía no lleva ni una línea, para que se vea "Escribe algo…"
+  if (ed.textContent === '' && !ed.querySelector('img')) ed.innerHTML = '';
+}
+
+// Lo que hay en el editor → bloques (solo texto e imágenes nuestras: nada de HTML)
+function leerNota() {
+  const bloques = [];
+  let buf = '';
+  const cerrarTexto = () => { if (buf) { bloques.push({ t: 'texto', v: buf.replace(/\n$/, '') }); buf = ''; } };
+  const bloque = new Set(['DIV', 'P', 'LI', 'H1', 'H2', 'H3', 'H4', 'UL', 'OL', 'BLOCKQUOTE', 'PRE']);
+  const recorrer = (nodo) => {
+    for (const n of nodo.childNodes) {
+      if (n.nodeType === 3) buf += n.nodeValue.replace(/ /g, ' ');
+      else if (n.nodeName === 'BR') buf += '\n';
+      else if (n.nodeName === 'IMG') {
+        if (n.dataset.archivo) { cerrarTexto(); bloques.push({ t: 'imagen', archivo: n.dataset.archivo }); }
+      } else if (n.nodeType === 1) {
+        if (bloque.has(n.nodeName) && buf && !buf.endsWith('\n')) buf += '\n';
+        recorrer(n);
+      }
+    }
+  };
+  recorrer($('#texto'));
+  cerrarTexto();
+  return bloques;
+}
+
+function guardarNota(ya) {
+  if (!abierta) return;
+  clearTimeout(relojGuardar);
+  const hacer = () => {
+    const bloques = leerNota();
+    enviar('editar', { item: abierta.id, bloques });
+    abierta.bloques = bloques;
+    $('#estado').textContent = Idioma.t('Guardado');
+  };
+  if (ya) hacer(); else { $('#estado').textContent = Idioma.t('Guardando…'); relojGuardar = setTimeout(hacer, 600); }
+}
+
+function abrirNota(n) {
+  abierta = n;
+  pintarNota(bloquesDe(n));
+  $('#texto').dataset.vacia = Idioma.t('Escribe algo…');
+  $('#estado').textContent = '';
+  pintarColoresNota();
+  $('#editor').classList.add('on');
+  // Cursor al final
+  const ed = $('#texto');
+  ed.focus();
+  const r = document.createRange();
+  r.selectNodeContents(ed);
+  r.collapse(false);
+  const s = getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+}
+
+function cerrarNota() {
+  if (!abierta) return;
+  // Nota vacía (abriste "Nota nueva" y no escribiste nada): se borra sola
+  const vacia = !subiendo && leerNota().every((b) => b.t === 'texto' && !b.v.trim());
+  if (vacia) {
+    const id = abierta.id;
+    abierta = null;
+    $('#editor').classList.remove('on');
+    enviar('borrar_item', { item: id });
+    return;
+  }
+  guardarNota(true);
+  const id = abierta.id;
+  abierta = null;
+  $('#editor').classList.remove('on');
+  // Si no queda ninguna imagen subiéndose, se borran del disco las que quitaste
+  if (!subiendo) enviar('cerrar_nota', { item: id }); else dibujar();
+}
+
+function pintarColoresNota() {
+  const caja = $('#colores-nota');
+  caja.innerHTML = '';
+  const [fondo, borde] = COLORES[abierta.color] || COLORES.amarillo;
+  $('#papel').style.setProperty('--color-nota', borde);
+  $('#papel').style.setProperty('--fondo-nota', fondo);
+  for (const [nombre, [, b]] of Object.entries(COLORES)) {
+    const p = document.createElement('button');
+    p.style.backgroundImage = `linear-gradient(${b}, ${b})`;
+    p.title = NOMBRES_COLOR[nombre];
+    p.classList.toggle('on', nombre === (abierta.color || 'amarillo'));
+    p.addEventListener('click', () => { abierta.color = nombre; enviar('editar', { item: abierta.id, color: nombre }); pintarColoresNota(); });
+    caja.appendChild(p);
+  }
+}
+
+// Imagen dentro de la nota: se pone donde está el cursor y se sube cifrada
+function meterImagenes(archivos) {
+  const ed = $('#texto');
+  for (const f of archivos) {
+    if (!f.type.startsWith('image/')) { aviso(Idioma.t('Ese archivo no es una imagen.')); continue; }
+    if (f.size > MAX) { aviso(Idioma.t('La imagen es demasiado grande (máximo 15 MB).')); continue; }
+    const token = 'i' + (++contador);
+    const d = document.createElement('div');
+    const img = document.createElement('img');
+    img.className = 'cargando';
+    img.src = URL.createObjectURL(f);
+    img.draggable = false;
+    d.appendChild(img);
+    const s = getSelection();
+    if (s.rangeCount && ed.contains(s.anchorNode)) {
+      const r = s.getRangeAt(0);
+      r.deleteContents();
+      r.insertNode(d);
+      r.setStartAfter(d);
+      r.collapse(true);
+      s.removeAllRanges();
+      s.addRange(r);
+    } else {
+      ed.appendChild(d);
+    }
+    esperando.set(token, img);
+    subiendo++;
+    $('#estado').textContent = Idioma.t('Subiendo imagen…');
+    const lector = new FileReader();
+    lector.onload = () => enviar('imagen_nota', { item: abierta.id, token, datos: String(lector.result).split(',')[1] || '', mime: f.type });
+    lector.readAsDataURL(f);
+  }
+}
+
+$('#volver').addEventListener('click', cerrarNota);
+$('#papel').addEventListener('mousedown', (e) => {
+  if (e.target !== $('#papel')) return;
+  e.preventDefault();
+  const ed = $('#texto');
+  ed.focus();
+  const r = document.createRange();
+  r.selectNodeContents(ed);
+  r.collapse(false);
+  getSelection().removeAllRanges();
+  getSelection().addRange(r);
+});
+$('#borrar-nota').addEventListener('click', () => { const id = abierta && abierta.id; abierta = null; $('#editor').classList.remove('on'); if (id) enviar('borrar_item', { item: id }); });
+$('#imagen-nota').addEventListener('click', () => $('#archivo-nota').click());
+$('#archivo-nota').addEventListener('change', (e) => { $('#texto').focus(); meterImagenes(e.target.files); e.target.value = ''; });
+$('#texto').addEventListener('input', () => guardarNota(false));
+$('#texto').addEventListener('paste', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const imgs = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (imgs.length) { meterImagenes(imgs); return; }
+  // Solo el texto: nada del formato ni del código de la web de donde venga
+  const texto = e.clipboardData?.getData('text/plain') || '';
+  if (texto) document.execCommand('insertText', false, texto);
+});
+$('#texto').addEventListener('drop', (e) => {
+  if (![...(e.dataTransfer?.types || [])].includes('Files')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  document.body.classList.remove('soltando');
+  meterImagenes(e.dataTransfer.files);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && abierta && !$('#grande').classList.contains('on')) cerrarNota(); });
+
+function tarjetaImagen(i) {
+  const c = document.createElement('div');
+  c.className = 'tarjeta imagen';
+  const img = document.createElement('img');
+  img.src = 'imagen/' + i.archivo;
+  img.alt = i.nombre || '';
+  img.loading = 'lazy';
+  img.draggable = false;
+  img.addEventListener('click', () => { $('#grande img').src = img.src; $('#grande').classList.add('on'); });
+  c.appendChild(img);
+  const acc = document.createElement('div');
+  acc.className = 'acciones';
+  acc.appendChild(botonBorrar(i));
+  c.appendChild(acc);
+  return c;
+}
+
+function botonBorrar(item) {
+  const x = document.createElement('button');
+  x.innerHTML = ICONO_BORRAR;
+  x.className = 'borrar';
+  x.title = 'Borrar';
+  x.addEventListener('click', () => enviar('borrar_item', { item: item.id }));
+  return x;
+}
+
+// Arrastrar una tarjeta encima de otra la coloca delante de ella
+let arrastrada = null;
+function hacerArrastrable(c, id) {
+  c.draggable = true;
+  c.dataset.id = id;
+  c.addEventListener('dragstart', (e) => {
+    if (e.target.tagName === 'TEXTAREA') return;
+    arrastrada = c;
+    c.classList.add('arrastrando');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  c.addEventListener('dragend', () => { c.classList.remove('arrastrando'); arrastrada = null; document.querySelectorAll('.encima').forEach((x) => x.classList.remove('encima')); });
+  c.addEventListener('dragover', (e) => { if (arrastrada && arrastrada !== c) { e.preventDefault(); c.classList.add('encima'); } });
+  c.addEventListener('dragleave', () => c.classList.remove('encima'));
+  c.addEventListener('drop', (e) => {
+    if (!arrastrada || arrastrada === c) return;
+    e.preventDefault();
+    c.classList.remove('encima');
+    c.parentNode.insertBefore(arrastrada, c);
+    enviar('ordenar', { orden: [...document.querySelectorAll('.tarjeta')].map((x) => x.dataset.id) });
+  });
+}
+
+function dibujar() {
+  const g = $('#cuadricula');
+  g.innerHTML = '';
+  if (!tablero) {
+    $('#vacio').hidden = false;
+    $('#vacio').innerHTML = '<b>Este tablero ya no existe.</b>';
+    document.querySelector('header').hidden = true;
+    return;
+  }
+  document.title = tablero.nombre;
+  if (document.activeElement !== $('#nombre')) $('#nombre').value = tablero.nombre;
+  $('#punto').style.background = (COLORES[tablero.color] || COLORES.amarillo)[1];
+  for (const item of tablero.items || []) {
+    const c = item.tipo === 'imagen' ? tarjetaImagen(item) : tarjetaNota(item);
+    hacerArrastrable(c, item.id);
+    g.appendChild(c);
+  }
+  $('#vacio').hidden = (tablero.items || []).length > 0;
+  if (enfocarNueva) {
+    enfocarNueva = false;
+    const nueva = (tablero.items || []).find((x) => x.tipo === 'nota');
+    if (nueva) abrirNota(nueva);
+  }
+}
+
+// Imágenes: del botón, pegadas o arrastradas desde el explorador
+function subir(archivos) {
+  for (const f of archivos) {
+    if (!f.type.startsWith('image/')) { aviso(Idioma.t('Ese archivo no es una imagen.')); continue; }
+    if (f.size > MAX) { aviso(Idioma.t('La imagen es demasiado grande (máximo 15 MB).')); continue; }
+    const r = new FileReader();
+    r.onload = () => enviar('imagen', { datos: String(r.result).split(',')[1] || '', mime: f.type, nombre: f.name || '' });
+    r.readAsDataURL(f);
+  }
+}
+
+$('#mas-nota').addEventListener('click', () => { enfocarNueva = true; enviar('nota', { texto: '', color: 'amarillo' }); });
+$('#mas-imagen').addEventListener('click', () => $('#archivo').click());
+$('#archivo').addEventListener('change', (e) => { subir(e.target.files); e.target.value = ''; });
+$('#nombre').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = tablero.nombre; e.target.blur(); } });
+$('#nombre').addEventListener('blur', (e) => { const v = e.target.value.trim(); if (tablero && v && v !== tablero.nombre) enviar('renombrar', { nombre: v }); else if (tablero) e.target.value = tablero.nombre; });
+$('#punto').addEventListener('click', () => {
+  const lista = Object.keys(COLORES);
+  enviar('color', { color: lista[(lista.indexOf(tablero.color) + 1) % lista.length] });
+});
+$('#grande').addEventListener('click', () => $('#grande').classList.remove('on'));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#grande').classList.remove('on'); });
+
+document.addEventListener('paste', (e) => {
+  if (abierta) return;
+  const archivos = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (archivos.length) { e.preventDefault(); subir(archivos); return; }
+  // Texto pegado fuera de una nota: se convierte en nota nueva
+  const texto = e.clipboardData?.getData('text/plain');
+  const enCampo = ['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName);
+  if (texto && !enCampo) { e.preventDefault(); enviar('nota', { texto, color: 'amarillo' }); }
+});
+let profundidad = 0;
+const conArchivos = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', (e) => { if (conArchivos(e)) { profundidad++; document.body.classList.add('soltando'); } });
+document.addEventListener('dragleave', (e) => { if (conArchivos(e) && --profundidad <= 0) { profundidad = 0; document.body.classList.remove('soltando'); } });
+document.addEventListener('dragover', (e) => { if (conArchivos(e)) e.preventDefault(); });
+document.addEventListener('drop', (e) => {
+  if (!conArchivos(e)) return;
+  e.preventDefault();
+  profundidad = 0;
+  document.body.classList.remove('soltando');
+  if (abierta) meterImagenes(e.dataTransfer.files); else subir(e.dataTransfer.files);
+});
+
+// Lo llama Solus con el contenido del tablero
+window.pinboard = {
+  subida(token, archivo) {
+    const img = esperando.get(token);
+    esperando.delete(token);
+    subiendo = Math.max(0, subiendo - 1);
+    if (!img) return;
+    if (!archivo) { img.parentNode && img.parentNode.remove(); aviso(Idioma.t('No se pudo guardar la imagen.')); }
+    else { URL.revokeObjectURL(img.src); img.src = 'imagen/' + archivo; img.dataset.archivo = archivo; img.classList.remove('cargando'); }
+    if (abierta) guardarNota(true);
+    else if (!subiendo) dibujar();
+  },
+  datos(d) {
+    if (d.idioma) Idioma.poner(d.idioma);
+    if (d.acento) document.documentElement.style.setProperty('--acento', d.acento);
+    if (d.fuente) document.documentElement.style.setProperty('--fuente', `"${d.fuente}", "Segoe UI", system-ui, sans-serif`);
+    tablero = d.tablero;
+    if (abierta) {
+      const n = (tablero && tablero.items || []).find((x) => x.id === abierta.id);
+      if (!n) { abierta = null; $('#editor').classList.remove('on'); } else { n.bloques = abierta.bloques || n.bloques; abierta = n; }
+    }
+    dibujar();
+  },
+};
+enviar('listo');
+</script>
+</body>
+</html>

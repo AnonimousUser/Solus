@@ -1,0 +1,519 @@
+/* =====================================================================
+   ESTILO DE LA INTERFAZ
+   Casi todo sale de variables que se llenan con tu config.json
+   ===================================================================== */
+:root {
+  --acento: #ff7a1a;
+  --texto-activa: #fff;
+  --texto-inactiva: #d6d6d6;
+  --texto-barra: #fff;
+  --velo-superior: rgba(0, 0, 0, .35);
+  --desenfoque-superior: 0px;
+  --hover: rgba(0, 0, 0, .45);
+  --transicion: 150ms;
+  --fuente: "Segoe UI", system-ui, sans-serif;
+  --tamano-fuente: 13px;
+  --alerta: #3de8ff;
+  --sombra: 0 1px 2px rgba(0, 0, 0, .85), 0 0 6px rgba(0, 0, 0, .45);
+  --sombra-icono: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .85));
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ---------- Efecto RGB (Personalización > Tema) ----------
+   Un color que da la vuelta al arcoíris. Solo se mueve en las piezas que lo tienen encendido
+   (cada una lleva su propia animación), así que apagado no gasta nada. */
+@property --rgb { syntax: '<color>'; inherits: true; initial-value: #ff3d3d; }
+@property --acento { syntax: '<color>'; inherits: true; initial-value: #ff7a1a; }
+@keyframes ciclo-rgb { 0%, 100% { --rgb: #ff3d3d; } 17% { --rgb: #ffb03d; } 33% { --rgb: #e9ff3d; }
+  50% { --rgb: #3dff8b; } 67% { --rgb: #3dc5ff; } 83% { --rgb: #a03dff; } }
+@keyframes ciclo-acento { 0%, 100% { --acento: #ff3d3d; } 17% { --acento: #ffb03d; } 33% { --acento: #e9ff3d; }
+  50% { --acento: #3dff8b; } 67% { --acento: #3dc5ff; } 83% { --acento: #a03dff; } }
+/* El acento entero en RGB: todo lo que sigue al acento cambia de color */
+html.rgb-acento { animation: ciclo-acento var(--velocidad-rgb, 6s) linear infinite; }
+/* Cada pieza en RGB */
+body.rgb-barrita #barrita, body.rgb-fin #fin-barra, body.rgb-grupos .grupo, body.rgb-estrella #btn-estrella,
+body.rgb-descargas #btn-descargas, body.rgb-foto #btn-cuenta, body.rgb-foto #tira-cuentas, body.rgb-pestanas .pestana .punto,
+body.rgb-barra #caja-direccion,
+body.rgb-iconos #superior .boton:not(.pestana):not(#caja-direccion):not(.alerta) {
+  animation: ciclo-rgb var(--velocidad-rgb, 6s) linear infinite;
+}
+body.rgb-barrita #barrita { --c-barrita: var(--rgb); --b-barrita: var(--rgb); }
+body.rgb-fin #fin-barra { --c-fin: var(--rgb); --b-fin: var(--rgb); }
+body.rgb-grupos .grupo { --c-grupos: var(--rgb); --b-grupos: var(--rgb); }
+body.rgb-estrella #btn-estrella { --c-estrella: var(--rgb); }
+body.rgb-descargas #btn-descargas { --c-descargas: var(--rgb); --b-descargas: var(--rgb); }
+body.rgb-foto #btn-cuenta, body.rgb-foto #tira-cuentas { --c-foto: var(--rgb); }
+body.rgb-pestanas .pestana .punto { --c-pestanas: var(--rgb); }
+body.rgb-barra #caja-direccion { --c-barra: var(--rgb); }
+/* Iconos en RGB (el escudo en alerta conserva su aviso) */
+body.rgb-iconos #superior .boton:not(.pestana):not(#caja-direccion):not(.alerta) { color: var(--rgb); }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #121216;
+  font-family: var(--fuente);
+  font-size: var(--tamano-fuente);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- Fondo global ---------- */
+#fondo, #fondo-velo { position: fixed; inset: 0; }
+#fondo {
+  background: radial-gradient(120% 90% at 85% 0%, #3a1d0c 0%, #1a1214 45%, #101015 100%);
+}
+#fondo > img, #fondo > video {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#fondo.desenfocado > * { transform: scale(1.06); } /* esconde los bordes del desenfoque */
+#fondo-velo { background: #000; opacity: 0; pointer-events: none; }
+/* Viñeta: oscurece los bordes de todo el fondo, dejando el centro iluminado */
+#fondo-vineta { position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(0, 0, 0, .95) 100%); }
+
+/* Entre tu fondo y la página web (que es transparente): velo, difuminado, viñeta y solidez.
+   Solo ocupa la zona de la página, debajo de la barra. */
+#velo-pagina { position: fixed; left: 0; right: 0; bottom: 0; top: var(--alto-barra, 80px); pointer-events: none; display: none; }
+
+/* ---------- Parte superior ---------- */
+#superior {
+  position: fixed; top: 0; left: 0; right: 0;
+  background: var(--velo-superior);
+  backdrop-filter: blur(var(--desenfoque-superior));
+  z-index: 2;
+}
+
+svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6;
+      stroke-linecap: round; stroke-linejoin: round; display: block; }
+svg.relleno { fill: currentColor; stroke: none; }
+.con-sombra svg { filter: var(--sombra-icono); }
+.con-sombra .pestana, .con-sombra #direccion { text-shadow: var(--sombra); }
+
+.boton {
+  border: 0; background: transparent; color: var(--texto-barra);
+  border-radius: var(--radio, 8px); /* Personalización > Tema > Esquinas */
+  transition: background-color var(--transicion), opacity var(--transicion);
+}
+button.boton { width: 32px; height: 30px; display: grid; place-items: center; flex: none; }
+
+/* Color de cada icono (Personalización > Tema > Iconos). Van aquí, antes que el resto, para que
+   los estados especiales (escudo en alerta, descargas en marcha, estrella guardada...) sigan mandando */
+#controles .control { color: var(--i-ventana, var(--texto-barra)); }
+#btn-lupa, #btn-rapidos { color: var(--i-lupa, var(--texto-barra)); }
+#btn-mas { color: var(--i-mas, var(--texto-barra)); }
+.pestana .x { color: var(--i-cerrar_pestana, inherit); }
+#btn-atras, #btn-adelante, #btn-recargar { color: var(--i-navegacion, var(--texto-barra)); }
+#btn-buscador { color: var(--i-buscador, var(--texto-barra)); }
+#btn-estrella { color: var(--i-estrella, var(--texto-barra)); }
+#btn-descargas { color: var(--i-descargas, var(--texto-barra)); }
+#btn-escudo { color: var(--i-escudo, var(--texto-barra)); }
+#btn-menu { color: var(--i-menu, var(--texto-barra)); }
+
+/* Diseños de icono */
+body.iconos-fino svg:not(.relleno) { stroke-width: 1.1 !important; }
+body.iconos-grueso svg:not(.relleno) { stroke-width: 2.3 !important; }
+body.iconos-anguloso svg:not(.relleno), body.iconos-anguloso svg:not(.relleno) * { stroke-linecap: square !important; stroke-linejoin: miter !important; }
+/* Duotono: las figuras cerradas llevan un relleno suave de su mismo color */
+body.iconos-duotono #btn-escudo svg, body.iconos-duotono #btn-estrella:not(.marcada) svg,
+body.iconos-duotono #btn-lupa circle, body.iconos-duotono #lupa-buscador circle,
+body.iconos-duotono #controles rect, body.iconos-duotono #icono-persona circle { fill: color-mix(in srgb, currentColor 28%, transparent); }
+/* Neón: cada icono brilla con su propio color */
+body.iconos-neon .boton svg { filter: drop-shadow(0 0 1.5px currentColor) drop-shadow(0 0 4px currentColor) !important; }
+.boton:hover { background: var(--hover); }
+button.boton:disabled { opacity: .35; }
+button.boton:disabled:hover { background: transparent; }
+
+/* Fila de pestañas */
+#fila-pestanas {
+  height: 40px;
+  display: flex; align-items: center; gap: 4px;
+  padding: 5px 0 0 6px;
+}
+#pestanas { display: flex; gap: 4px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+#arrastre { flex: 1 1 0; align-self: stretch; min-width: 40px; }
+
+.pestana {
+  display: flex; align-items: center; gap: 8px;
+  height: 32px; padding: 0 6px 0 12px;
+  width: var(--ancho-pestana, 220px); min-width: 64px; flex: 0 1 var(--ancho-pestana, 220px);
+  color: var(--texto-inactiva);
+}
+.pestana.activa { color: var(--texto-activa); }
+
+/* El clic de las pestañas (y de los botones de su fila) llega hasta el borde de arriba de la
+   ventana, como en los botones de Windows: una franja invisible encima de cada uno.
+   #pestanas recorta lo que se sale, así que se le da ese hueco por dentro. */
+#pestanas { margin-top: -10px; padding-top: 10px; }
+.pestana, #btn-flecha, #btn-mas { position: relative; }
+.pestana::before, #btn-flecha::before, #btn-mas::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px;
+}
+#btn-flecha::before { left: -6px; } /* y hasta la esquina izquierda */
+
+/* Animación al abrir una pestaña: crece desde cero, sube un poquito y aparece */
+@keyframes pestana-abrir {
+  from { max-width: 0; min-width: 0; padding-left: 0; padding-right: 0; opacity: 0; transform: translateY(8px) scale(.94); }
+  60%  { opacity: 1; }
+  to   { max-width: var(--ancho-pestana, 220px); min-width: 64px; opacity: 1; transform: none; }
+}
+/* Animación al cerrar: se encoge y se desvanece */
+@keyframes pestana-cerrar {
+  from { max-width: var(--ancho-pestana, 220px); opacity: 1; transform: none; }
+  to   { max-width: 0; min-width: 0; padding-left: 0; padding-right: 0; margin-left: -4px; opacity: 0; transform: translateY(6px) scale(.94); }
+}
+.pestana.abriendo { animation: pestana-abrir var(--pest-abrir, 240ms) var(--pest-curva, cubic-bezier(.2, .8, .2, 1)) both; overflow: hidden; }
+.pestana.cerrando { animation: pestana-cerrar var(--pest-cerrar, 200ms) ease-in both; overflow: hidden; pointer-events: none; }
+
+/* ---------- Pestañas con personalidad (Personalización > Tema > Pestañas) ---------- */
+/* Color por web: cada pestaña se tiñe con el color de su web (lo calcula app.js) */
+body.color-por-web .pestana.con-color { background: color-mix(in srgb, var(--c-pest) 16%, transparent); }
+body.color-por-web .pestana.con-color.activa { background: color-mix(in srgb, var(--c-pest) 32%, transparent); }
+/* Estilo de la pestaña activa */
+body[data-pest-estilo="subrayada"] .pestana.activa,
+body[data-pest-estilo="texto"] .pestana.activa { background: transparent !important; }
+body[data-pest-estilo="texto"] .pestana.activa .titulo { font-weight: 600; }
+body[data-pest-estilo="borde"] .pestana.activa { background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--c-pest, var(--c-indicador)), 0 0 8px color-mix(in srgb, var(--c-pest, var(--c-indicador)) 45%, transparent); }
+body[data-pest-estilo="flotante"] .pestana.activa { box-shadow: 0 4px 12px rgba(0, 0, 0, .55); transform: translateY(-2px); }
+body[data-pest-estilo="subrayada"] .pestana.activa::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px;
+  border-radius: 2px; background: var(--c-pest, var(--c-indicador)); }
+/* Indicador de la pestaña activa */
+body[data-pest-indicador] .pestana.activa::after { content: ""; position: absolute; pointer-events: none; background: var(--c-pest, var(--c-indicador)); }
+body[data-pest-indicador="abajo"] .pestana.activa::after { left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px; }
+body[data-pest-indicador="arriba"] .pestana.activa::after { left: 10px; right: 10px; top: 0; height: 2px; border-radius: 2px; }
+body[data-pest-indicador="punto"] .pestana.activa::after { left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; }
+body[data-pest-indicador="brillo"] .pestana.activa::after { inset: 0; border-radius: inherit; background: none;
+  box-shadow: inset 0 -10px 14px -10px var(--c-pest, var(--c-indicador)), 0 6px 14px -8px var(--c-pest, var(--c-indicador)); }
+/* Diseño propio: la imagen que subiste, estirada a lo que mida la pestaña */
+body.piel-activa .pestana.activa { background: var(--piel-activa) center / 100% 100% no-repeat !important; box-shadow: none !important; }
+body.piel-inactiva .pestana:not(.activa) { background: var(--piel-inactiva) center / 100% 100% no-repeat !important; }
+
+/* ---------- Efectos sobre la barra (nieve, chispas...): un lienzo detrás de los botones ---------- */
+#efectos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; display: none; }
+body.con-efectos #efectos { display: block; }
+body.con-efectos #fila-pestanas, body.con-efectos #fila-barra { position: relative; z-index: 1; }
+#btn-mas:active svg { transform: rotate(90deg) scale(.85); }
+#btn-mas svg { transition: transform 180ms ease; }
+.siempre-oscura .pestana.activa { background: var(--hover); }
+.pestana .titulo { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pestana .punto {
+  width: 7px; height: 7px; border-radius: 50%; flex: none;
+  background: currentColor; opacity: .55;
+}
+.pestana.cargando .punto { background: var(--c-pestanas, var(--acento)); opacity: 1; animation: latido 1s ease-in-out infinite; }
+@keyframes latido { 50% { transform: scale(.55); opacity: .5; } }
+.pestana .x { width: 22px; height: 22px; border-radius: 6px; opacity: 0; }
+.pestana:hover .x, .pestana.activa .x { opacity: .85; }
+.pestana .x:hover { background: var(--hover); opacity: 1; }
+.pestana .x svg { width: 12px; height: 12px; }
+
+#insignia-privada {
+  color: var(--texto-barra); background: var(--hover);
+  padding: 3px 10px; border-radius: 999px; font-size: 11px; margin-right: 4px;
+}
+
+/* Botones de ventana: pegados al borde de arriba y a la esquina, como los de Windows, para que
+   baste con llevar el mouse al borde o a la esquina. Una rayita fina los separa de la lupa. */
+#controles { display: flex; align-self: flex-start; margin: -5px 0 0 4px; padding-left: 8px; position: relative; }
+#controles::before { content: ""; position: absolute; left: 0; top: 12px; height: 16px; width: 1px;
+  background: currentColor; color: var(--texto-barra); opacity: .22; }
+#controles .control { width: 46px; height: 36px; border-radius: 0; }
+/* La lupa: misma forma y tamaño que ellos, también pegada al borde de arriba */
+#btn-lupa, #btn-rapidos { align-self: flex-start; margin-top: -5px; width: 46px; height: 36px; border-radius: 0; }
+#controles .control svg { width: 14px; height: 14px; stroke-width: 1.5; }
+#controles .restaurar, .maximizada #controles .maximizar { display: none; }
+.maximizada #controles .restaurar { display: block; }
+/* Al pasar el mouse se oscurecen. En esa esquina el fondo suele ser casi negro y oscurecer
+   solo no se notaría: por eso llevan además un borde finísimo que marca el botón. */
+#btn-lupa:hover, #btn-rapidos:hover, #controles .control:hover {
+  background: linear-gradient(var(--hover), var(--hover)), var(--hover);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13);
+}
+/* Cerrar: se enciende con el rosa del sol de Solus */
+#controles .cerrar:hover { background: linear-gradient(135deg, #ff7a1a, #ff3d81); color: #fff; }
+#controles .cerrar:hover svg { filter: none; }
+
+/* Línea de color entre pestañas y barra */
+/* La línea (Personalización > Tema > Línea). Dos capas: #linea lleva el brillo (así sigue la forma
+   de la línea) y .trazo, dentro, lleva los colores, la forma (cómo se desvanece) y las animaciones.
+   Aquí irá también el ecualizador. */
+#linea {
+  /* Ocupa su grosor de siempre; si tiene forma (onda, zigzag...), el dibujo se centra sobre la línea
+     y solo se deja espacio extra, igual arriba que abajo, si la onda es grande */
+  height: var(--grosor-linea, 1px);
+  margin: var(--linea-margen-arriba, 0px) var(--margen-linea, 0px) var(--linea-margen-abajo, 0px);
+  position: relative;
+  opacity: var(--opacidad-linea, .85);
+  transition: filter var(--transicion);
+}
+#linea .trazo {
+  /* Se coloca en píxeles enteros (con medio píxel la línea se vería borrosa y movida) */
+  /* + "Posición" (Tema > Línea): subirla o bajarla a mano, sin mover nada más */
+  position: absolute; left: 0; right: 0; top: calc(var(--linea-desfase, 0px) - var(--linea-subir, 0px)); height: var(--linea-alto, 100%); overflow: hidden;
+  background: var(--linea-colores, var(--acento));
+  /* Dos máscaras a la vez: cómo se desvanece (de punta a punta) y su forma (onda, zigzag...),
+     que se repite a lo largo. Solo se ve donde coinciden las dos. */
+  -webkit-mask-image: var(--linea-forma, linear-gradient(to right, #000, transparent)), var(--linea-patron, linear-gradient(#000, #000));
+  mask-image: var(--linea-forma, linear-gradient(to right, #000, transparent)), var(--linea-patron, linear-gradient(#000, #000));
+  -webkit-mask-size: 100% 100%, var(--linea-patron-tam, 100% 100%);
+  mask-size: 100% 100%, var(--linea-patron-tam, 100% 100%);
+  -webkit-mask-repeat: no-repeat, repeat-x;
+  mask-repeat: no-repeat, repeat-x;
+  -webkit-mask-position: 0 0, 0 50%;
+  mask-position: 0 0, 0 50%;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+/* Ecualizador: lo dibuja un lienzo dentro del trazo (el desvanecido y el brillo siguen funcionando) */
+#linea .trazo canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+#linea.ecualizador .trazo { background: none !important; }
+#linea.ecualizador .trazo canvas { display: block; }
+#linea.ecualizador .trazo::after { display: none; }
+/* "Desplazar": la forma avanza a lo largo de la línea */
+#linea.mover .trazo { animation: linea-avanzar calc(1.2s / var(--linea-velocidad, 1)) linear infinite; }
+@keyframes linea-avanzar { to { -webkit-mask-position: 0 0, var(--linea-largo, 16px) 50%; mask-position: 0 0, var(--linea-largo, 16px) 50%; } }
+#linea.brillo { filter: drop-shadow(0 0 var(--linea-brillo-1, 3px) var(--b-linea, var(--acento)))
+                        drop-shadow(0 0 var(--linea-brillo-2, 6px) var(--b-linea, var(--acento))); }
+#linea[hidden] { display: none; }
+/* Animaciones de la línea (la velocidad las acelera o frena) */
+#linea.anim-latido .trazo { animation: linea-latido calc(2s / var(--linea-velocidad, 1)) ease-in-out infinite; }
+#linea.anim-latido.mover .trazo { animation: linea-latido calc(2s / var(--linea-velocidad, 1)) ease-in-out infinite,
+                                             linea-avanzar calc(1.2s / var(--linea-velocidad, 1)) linear infinite; }
+@keyframes linea-latido { 50% { opacity: .3; } }
+#linea.anim-flujo .trazo::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 25%; left: -25%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .95), transparent);
+  animation: linea-flujo calc(2.6s / var(--linea-velocidad, 1)) linear infinite;
+}
+@keyframes linea-flujo { to { left: 100%; } }
+#linea.anim-arcoiris .trazo {
+  background: linear-gradient(90deg, #ff3d3d, #ff9a2e, #ffe14d, #3ddc84, #3de8ff, #3d8bff, #a970ff, #ff3d7f, #ff3d3d) 0 0 / 200% 100%;
+  animation: linea-arcoiris calc(6s / var(--linea-velocidad, 1)) linear infinite;
+}
+#linea.anim-arcoiris.mover .trazo { animation: linea-arcoiris calc(6s / var(--linea-velocidad, 1)) linear infinite,
+                                               linea-avanzar calc(1.2s / var(--linea-velocidad, 1)) linear infinite; }
+@keyframes linea-arcoiris { to { background-position: -200% 0; } }
+
+/* Fila de la barra de direcciones */
+#fila-barra {
+  height: 42px;
+  display: flex; align-items: center; gap: 2px;
+  padding: 3px 8px 3px;
+}
+#caja-direccion {
+  flex: 1; height: 32px; margin: 0 0 0 6px;
+  display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px;
+  cursor: text;
+}
+/* Iconos al final de la barra de direcciones */
+#caja-direccion .icono-barra { width: 28px; height: 26px; border-radius: 6px; cursor: default; }
+#btn-escudo { transition: color var(--transicion), filter var(--transicion); }
+/* Estrella de marcadores: rellena y del color de Solus si la página está guardada */
+#btn-estrella svg { stroke-linejoin: round; }
+#btn-estrella.marcada { color: var(--c-estrella, var(--acento)); }
+#btn-estrella.marcada svg { fill: var(--c-estrella, var(--acento)); }
+#btn-estrella[hidden] { display: none; }
+#btn-escudo.alerta { color: var(--alerta); filter: drop-shadow(0 0 4px var(--alerta)); }
+#btn-escudo.apagado { opacity: .45; }
+.siempre-oscura #caja-direccion:focus-within { background: var(--hover); }
+#caja-direccion .lupa { opacity: .7; flex: none; }
+/* Botón del buscador: logo del buscador elegido. Con anillo de color = elegido solo para la siguiente búsqueda */
+#btn-buscador { flex: none; margin-left: -6px; cursor: pointer; position: relative; }
+#btn-buscador:hover { background: var(--hover); }
+#logo-buscador { width: 16px; height: 16px; border-radius: 3px; display: block; }
+#logo-buscador[hidden], #lupa-buscador[hidden] { display: none; }
+#btn-buscador.temporal::after { content: ""; position: absolute; inset: 3px; border-radius: 6px;
+                                box-shadow: 0 0 0 1.5px var(--c-barra, var(--acento)); pointer-events: none; }
+#direccion {
+  flex: 1; min-width: 0; height: 100%;
+  border: 0; outline: 0; background: transparent;
+  color: var(--texto-barra); font: inherit;
+  user-select: text; -webkit-user-select: text;
+}
+#direccion::placeholder { color: var(--texto-barra); opacity: .55; }
+#direccion::selection { background: var(--c-barra, var(--acento)); color: #fff; }
+
+/* ---------- Bordes para redimensionar ---------- */
+.borde { position: fixed; z-index: 5; }
+.maximizada .borde { display: none; }
+.borde[data-dir="n"]  { top: 0; left: 8px; right: 8px; height: 4px; cursor: n-resize; }
+.borde[data-dir="s"]  { bottom: 0; left: 8px; right: 8px; height: 4px; cursor: s-resize; }
+.borde[data-dir="e"]  { right: 0; top: 8px; bottom: 8px; width: 4px; cursor: e-resize; }
+.borde[data-dir="o"]  { left: 0; top: 8px; bottom: 8px; width: 4px; cursor: w-resize; }
+.borde[data-dir="ne"] { top: 0; right: 0; width: 8px; height: 8px; cursor: ne-resize; }
+.borde[data-dir="no"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nw-resize; }
+.borde[data-dir="se"] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: se-resize; }
+.borde[data-dir="so"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: sw-resize; }
+
+/* ---------- Cuentas ---------- */
+#btn-cuenta { width: 34px; padding: 0; position: relative; }
+/* Marco de tu foto: una capa encima de ella, un poco más grande (como las decoraciones de Discord) */
+#marco-cuenta { position: absolute; inset: 1px 3px; /* 28 × 28, centrado sobre tu foto (24 × 24) */
+                border-radius: 50%; pointer-events: none; display: none; z-index: 1; }
+body[data-marco] #marco-cuenta { display: block; }
+body[data-marco] #foto-cuenta, body[data-marco] #btn-cuenta .inicial { box-shadow: none; }
+body[data-marco="anillo"] #marco-cuenta { background: var(--marco-c1); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px + .5px)); }
+body[data-marco="degradado"] #marco-cuenta { background: conic-gradient(var(--marco-c1), var(--marco-c2), var(--marco-c1)); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 3px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 3px + .5px)); animation: marco-girar 6s linear infinite; }
+body[data-marco="neon"] #marco-cuenta { background: var(--marco-c1); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + .5px)); filter: drop-shadow(0 0 2px var(--marco-c1)) drop-shadow(0 0 6px var(--marco-c1)); }
+body[data-marco="rgb"] #marco-cuenta { background: conic-gradient(#ff3d3d, #ffb03d, #e9ff3d, #3dff8b, #3dc5ff, #a03dff, #ff3d3d); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 3px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 3px + .5px));
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, .35)); animation: marco-girar 3s linear infinite; }
+body[data-marco="sol"] #marco-cuenta { margin: -5px; background: repeating-conic-gradient(var(--marco-c1) 0 7deg, transparent 7deg 30deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 66%, #000 70%, #000 96%, transparent 100%);
+  mask: radial-gradient(circle closest-side, transparent 66%, #000 70%, #000 96%, transparent 100%);
+  filter: drop-shadow(0 0 2px var(--marco-c1)); animation: marco-girar 18s linear infinite; }
+body[data-marco="chispas"] #marco-cuenta { margin: -3px; background: repeating-conic-gradient(var(--marco-c1) 0 5deg, transparent 5deg 30deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px + .5px)); filter: drop-shadow(0 0 2px var(--marco-c1)) drop-shadow(0 0 4px var(--marco-c2));
+  animation: marco-girar 4s linear infinite; }
+body[data-marco="pulso"] #marco-cuenta { background: var(--marco-c1); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + .5px)); animation: marco-pulso 1.6s ease-in-out infinite; }
+body[data-marco="propio"] #marco-cuenta { margin: -7px; border-radius: 0; background: var(--marco-imagen) center / contain no-repeat; }
+@keyframes marco-girar { to { transform: rotate(1turn); } }
+@keyframes marco-pulso { 0%, 100% { filter: drop-shadow(0 0 1px var(--marco-c1)); opacity: .75; }
+  50% { filter: drop-shadow(0 0 5px var(--marco-c1)) drop-shadow(0 0 9px var(--marco-c1)); opacity: 1; } }
+
+#btn-cuenta[hidden], #barrita[hidden] { display: none; }
+#foto-cuenta { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; display: block;
+               box-shadow: 0 0 0 1.5px var(--c-foto, var(--acento)); }
+#foto-cuenta[hidden], #icono-persona[hidden] { display: none; }
+.inicial { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+           font-size: 12px; font-weight: 600; color: #fff; }
+/* Botón de descargas: anillo naranja con el progreso; puntito si terminó algo sin ver */
+#btn-descargas { position: relative; }
+#btn-descargas::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; opacity: 0;
+  background: conic-gradient(var(--c-descargas, var(--acento)) calc(var(--progreso, 0) * 1turn), rgba(255,255,255,.12) 0);
+  -webkit-mask: radial-gradient(circle, transparent 9px, #000 9.5px); mask: radial-gradient(circle, transparent 9px, #000 9.5px);
+  transition: opacity var(--transicion); pointer-events: none; }
+#btn-descargas.activa::before { opacity: 1; }
+#btn-descargas.activa { color: var(--c-descargas, var(--acento)); }
+/* Sin saber el tamaño total: el anillo gira */
+#btn-descargas.activa.sin-total::before { background: conic-gradient(var(--c-descargas, var(--acento)) 0 .25turn, rgba(255,255,255,.12) 0);
+  animation: girar-descarga 1s linear infinite; }
+@keyframes girar-descarga { to { transform: rotate(1turn); } }
+#btn-descargas.nueva::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--c-descargas, var(--acento)); box-shadow: 0 0 6px var(--b-descargas, var(--acento)); pointer-events: none; }
+/* Final de la barra de direcciones: una barrita como la de las cuentas, pero quieta */
+#fin-barra {
+  width: 3px; height: 18px; border-radius: 3px; margin: 0 0 0 -2px; flex: none;
+  background: var(--c-fin, var(--acento)); opacity: .6; pointer-events: none;
+}
+#caja-direccion:focus-within #fin-barra { opacity: .9; box-shadow: 0 0 6px var(--b-fin, var(--acento)); }
+/* La barrita, al estilo Opera GX */
+#barrita {
+  width: 4px; height: 22px; border: 0; border-radius: 3px; margin: 0 4px 0 2px; flex: none;
+  background: var(--c-barrita, var(--acento)); opacity: .75; cursor: pointer;
+  transition: opacity var(--transicion), height var(--transicion), box-shadow var(--transicion);
+}
+#barrita:hover { opacity: 1; height: 26px; box-shadow: 0 0 8px var(--b-barrita, var(--acento)); }
+#barrita.abierta { opacity: 1; }
+/* La tira que se despliega hacia un lado con tus otros tipos de cuenta */
+#tira-cuentas {
+  display: flex; align-items: center; gap: 4px; overflow: hidden;
+  max-width: 0; opacity: 0; margin-left: 0;
+  transition: max-width 260ms ease, opacity 200ms ease, margin 260ms ease;
+}
+#tira-cuentas.abierta { max-width: 260px; opacity: 1; margin-left: 6px; }
+#tira-cuentas button { width: 32px; height: 30px; display: grid; place-items: center; flex: none; }
+#tira-cuentas img, #tira-cuentas .inicial { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+#tira-cuentas .actual img, #tira-cuentas .actual .inicial { box-shadow: 0 0 0 1.5px var(--c-foto, var(--acento)); }
+/* Tipos de cuenta sin iniciar sesión: su logo pequeño con un "+" */
+#tira-cuentas .agregar { position: relative; }
+#tira-cuentas .agregar img { width: 18px; height: 18px; border-radius: 4px; opacity: .85; }
+#tira-cuentas .agregar::after { content: "+"; position: absolute; right: 2px; bottom: 1px; font-size: 11px; font-weight: 700;
+                                 color: var(--c-foto, var(--acento)); text-shadow: 0 0 3px #000; }
+/* Pestañas abiertas desde una cuenta: su foto en lugar del puntito */
+.pestana .mini { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; flex: none; }
+.pestana .mini.inicial { font-size: 9px; }
+/* Logo del proveedor cuando aún no hay sesión: sobre un circulito blanco */
+.logo-proveedor { background: #fff; padding: 4px; border-radius: 50%; box-sizing: border-box; object-fit: contain; }
+#btn-cuenta .logo-proveedor { width: 24px; height: 24px; }
+
+/* Logo de Solus en lugar de la flechita (abre tus apps) */
+#logo-solus { width: 20px; height: 20px; display: block; transition: transform 200ms ease, filter 200ms ease; }
+#btn-flecha:hover #logo-solus { transform: rotate(-12deg) scale(1.08); filter: drop-shadow(0 0 4px var(--b-logo, #ff7a1a)); }
+#btn-flecha:active #logo-solus { transform: scale(.9); }
+
+/* Atrás, adelante y recargar: más juntos y más grandes */
+#btn-atras, #btn-adelante, #btn-recargar { width: 28px; }
+#btn-atras svg, #btn-adelante svg, #btn-recargar svg { width: 19px; height: 19px; stroke-width: 1.7; }
+#fila-barra { gap: 0; }
+#grupo-navegacion { margin-right: 4px; }
+
+/* Grupos de botones (como en Opera GX): al pasar el ratón por un grupo, toda su zona se
+   ilumina suave con el color de Solus, y el botón que tienes debajo, más fuerte */
+.grupo { display: flex; align-items: center; height: 32px; padding: 0 1px; border-radius: calc(var(--radio, 8px) + 1px); flex: none;
+         transition: background var(--transicion), box-shadow var(--transicion); }
+.grupo:hover { background: color-mix(in srgb, var(--c-grupos, var(--acento)) var(--brillo-zona, 22%), transparent);
+               box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b-grupos, var(--acento)) calc(var(--brillo-zona, 22%) * 1.4), transparent); }
+.grupo .boton { transition: background var(--transicion), color var(--transicion); }
+#fila-barra .grupo .boton:not(:disabled):hover { background: color-mix(in srgb, var(--c-grupos, var(--acento)) var(--brillo-boton, 60%), transparent); color: #fff; }
+#grupo-derecha { margin-left: 4px; padding-right: 3px; }
+/* La barrita de cuentas va dentro del grupo: al iluminarse la zona, ella brilla también */
+#grupo-derecha:hover #barrita { opacity: 1; }
+
+/* Fondo propio de pestañas y caja de direcciones (Fondo de los elementos) */
+.pestana, #caja-direccion { background: var(--fondo-elementos, transparent); }
+.pestana:hover, #caja-direccion:hover { background: var(--hover); }
+
+/* ---------- Bienvenida (primera vez) ---------- */
+#bienvenida {
+  position: fixed; left: 0; right: 0; bottom: 0; top: var(--alto-barra, 80px); z-index: 50;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,.35), rgba(0,0,0,.7));
+  font-family: var(--fuente); color: #eee;
+}
+#bienvenida[hidden] { display: none; }
+.bv-tarjeta {
+  width: min(560px, 100%); max-height: 100%; overflow-y: auto;
+  background: rgba(18, 18, 22, .92); border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+  padding: 26px 30px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.55);
+  backdrop-filter: blur(14px);
+}
+.bv-idiomas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: -10px -14px 6px 0; }
+.bv-idiomas button { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 0; cursor: pointer;
+  color: #aaa; background: transparent; }
+.bv-idiomas button:hover { color: #fff; background: rgba(255,255,255,.08); }
+.bv-idiomas button.on { color: #111; background: var(--acento); font-weight: 600; }
+.bv-puntos { display: flex; gap: 6px; justify-content: center; margin-bottom: 18px; }
+.bv-puntos i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.18); transition: all .25s; }
+.bv-puntos i.activo { background: var(--acento); width: 20px; border-radius: 4px; }
+.bv-paso { display: none; animation: bv-entrar .3s ease; }
+.bv-paso.activo { display: block; }
+@keyframes bv-entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.bv-paso h1 { font-size: 26px; font-weight: 600; text-align: center; margin: 6px 0 8px; }
+.bv-paso h2 { font-size: 19px; font-weight: 600; margin-bottom: 10px; }
+.bv-paso p { font-size: 13.5px; line-height: 1.55; color: #c9c9cf; margin-bottom: 10px; }
+.bv-paso b { color: #fff; font-weight: 600; }
+.bv-logo { display: block; width: 64px; height: 64px; margin: 0 auto 4px; }
+.bv-lema { text-align: center; font-size: 15px !important; color: #fff !important; }
+.bv-etiqueta { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; padding: 3px 9px;
+  border-radius: 6px; color: #111; background: var(--acento); margin-bottom: 10px; }
+.bv-lista { list-style: none; display: grid; gap: 9px; }
+.bv-lista li { display: grid; grid-template-columns: 130px 1fr; gap: 10px; font-size: 13px; line-height: 1.45;
+  padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.04); }
+.bv-lista li b { color: var(--acento); }
+.bv-lista li span { color: #c9c9cf; }
+.bv-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 8px; }
+.bv-opcion { text-align: left; font: inherit; color: #ddd; cursor: pointer; padding: 14px; border-radius: 12px;
+  background: rgba(255,255,255,.04); border: 2px solid rgba(255,255,255,.1); transition: border-color .15s, background .15s; }
+.bv-opcion:hover { border-color: rgba(255,255,255,.28); }
+.bv-opcion.elegida { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 12%, transparent); }
+.bv-opcion b { display: block; font-size: 14.5px; color: #fff; margin-bottom: 4px; }
+.bv-opcion span { display: block; font-size: 12.5px; color: #bbb; margin-bottom: 8px; }
+.bv-opcion ul { font-size: 12.5px; padding-left: 16px; margin-bottom: 8px; line-height: 1.6; }
+.bv-opcion small { display: block; font-size: 11.5px; color: #8d8d95; line-height: 1.4; }
+.bv-nota { font-size: 12px !important; color: #8d8d95 !important; text-align: center; margin: 4px 0 0 !important; }
+.bv-botones { display: flex; justify-content: space-between; margin-top: 18px; }
+.bv-boton { font: inherit; font-size: 13px; padding: 8px 20px; border-radius: 8px; border: 0; cursor: pointer; color: #ddd;
+  background: rgba(255,255,255,.08); }
+.bv-boton:hover { background: rgba(255,255,255,.14); }
+.bv-boton.bv-siguiente { background: var(--acento); color: #111; font-weight: 600; }
+.bv-boton.bv-siguiente:hover { filter: brightness(1.1); }
+.bv-boton:disabled { opacity: .35; cursor: default; filter: none; }
+.bv-boton.oculto { visibility: hidden; }
+@media (max-width: 520px) { .bv-opciones { grid-template-columns: 1fr; } .bv-lista li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Pestaña liberada (llevaba mucho rato sin verse): su nombre, un poco más apagado. Se recarga al pulsarla */
+.pestana.liberada:not(.activa) .titulo { opacity: .6; font-style: italic; }

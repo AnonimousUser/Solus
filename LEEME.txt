@@ -1,0 +1,306 @@
+SOLUS — TU NAVEGADOR (VERSIÓN 4)
+================================
+
+Cookies (menú ⋯ → Cookies)
+--------------------------
+Panel con todas tus cookies, agrupadas por espacio (el general y el de cada
+cuenta) y por web. Puedes seleccionar webs enteras o cookies sueltas para
+BORRARLAS, o ABRIR su página en el mismo espacio (con la sesión activa).
+En las webs conocidas (Google, Microsoft, GitHub, X, Facebook, Instagram)
+abre directamente la página donde ves tus sesiones y puedes cerrarlas.
+Ojo: si alguien te robó una cookie, borrarla aquí NO la borra de su copia.
+Para eso hay que cerrar sesión en la web (o en todos los dispositivos).
+
+BORRADO AL CERRAR: por defecto, cada vez que cierras Solus (la última ventana)
+se borran TODAS las cookies y datos de webs: las del espacio general y las de
+tus cuentas (Google/Microsoft). Las cuentas también salen de la lista: la
+próxima vez empiezas sin ninguna y vuelves a iniciar sesión. El interruptor "Conservar al cerrar", arriba
+en el panel, lo apaga: con él encendido las cookies se quedan guardadas.
+Cambiar el interruptor nunca borra nada en el momento; solo decide qué pasa
+al cerrar. Si Solus se cerró mal (apagón), el borrado se hace al abrirlo.
+
+Solo HTTPS y enlaces limpios
+----------------------------
+- Solus siempre intenta la versión segura (https) de cada web. Si no existe,
+  muestra un aviso y tú decides si continuar sin protección (vale hasta
+  cerrar Solus). Tu PC y tu red local (localhost, 192.168...) quedan fuera.
+- Informes de fallos: el motor ya no puede enviarlos a Microsoft, y los que
+  deja guardados en el disco se borran cada vez que abres Solus.
+- Firma común: además de presentarse como Chrome, las "pistas" extra
+  (Client Hints) ya no dicen "Microsoft Edge".
+- Ocultar tu PC (contra la "huella digital"): las webs reciben componentes
+  INVENTADOS (procesador, memoria, tarjeta gráfica, disco, batería, red) en
+  vez de los tuyos. Cambian en cada sesión de Solus y son distintos en cada
+  web. Además, lo que tu PC dibuja y el sonido llevan un ruido imperceptible.
+  Son dos interruptores en el panel del escudo. Donde desactivas el escudo
+  "siempre", tampoco se aplica. La pantalla (resolución) NO se oculta aún.
+  También cubre el código en segundo plano de las webs ("trabajadores"),
+  salvo los de servicio y los compartidos.
+- Al abrir un enlace, se quitan las etiquetas que te siguen de una web a
+  otra (fbclid, gclid, utm_..., msclkid y parecidas).
+
+Privacidad del motor (en "privacidad")
+--------------------------------------
+"autocompletar"          false = no guarda lo que escribes en formularios
+"guardar_contrasenas"    false = no ofrece guardar contraseñas
+"firma_comun"            true = Solus se presenta como Chrome, no como Edge
+"webrtc_privado"         true = las videollamadas nunca muestran tus IP privadas
+(Se aplican al volver a abrir Solus.)
+
+Bloqueador de anuncios
+----------------------
+El escudo ahora también bloquea ANUNCIOS con las mismas listas que uBlock
+Origin (sus filtros, privacidad, arreglos y desbloqueos) más EasyList y
+EasyPrivacy, usando el motor de bloqueo de Brave. Se descargan solas en
+%LOCALAPPDATA%\Solus\listas\anuncios y se actualizan cada semana.
+- Bloquea las peticiones de anuncios (scripts, imágenes, marcos...).
+- Esconde los huecos de anuncios que ya vienen dentro de la página.
+- En YouTube, además, quita los anuncios de los datos del reproductor.
+  YouTube cambia esto seguido, así que puede necesitar ajustes.
+- Se apaga con "anuncios": false en "privacidad", o solo en un sitio
+  desde el escudo ("Desactivar el escudo en este sitio").
+
+Registro de diagnóstico
+-----------------------
+Solus anota lo que pasa por dentro (pestañas creadas o cerradas, caídas,
+errores) en %LOCALAPPDATA%\Solus\registro.txt. No guarda qué páginas
+visitas. Sirve para encontrar errores; se limpia solo al pasar de 200 KB.
+
+Red de seguridad
+----------------
+Si la interfaz o una página se cae, Solus la recarga sola. Si se cae el
+motor entero, Solus se vuelve a abrir solo (tus datos están guardados).
+
+Novedades de la versión 4: CUENTAS
+----------------------------------
+A la derecha de la barra de direcciones: tu foto de cuenta y una barrita.
+- Clic en la foto: los servicios de la cuenta activa (Gmail, Drive,
+  YouTube... u Outlook, OneDrive, Teams...). Cada uno se abre en una
+  pestaña nueva con esa cuenta.
+- Clic derecho en la foto: tus otras cuentas del mismo tipo, para cambiar.
+- Clic en la barrita: se despliega una tira con tus otros tipos de cuenta
+  (Google, Microsoft) para pasar de uno a otro.
+- La barrita siempre está a la vista. Si aún no tienes cuenta de un tipo,
+  la tira muestra su logo con un "+": clic y se abre la página OFICIAL de
+  inicio de sesión (Google o Microsoft).
+- Tu nombre, correo y foto de perfil se leen solos de la página oficial
+  cuando inicias sesión (nada sale de tu PC).
+- POR DEFECTO todas tus cuentas comparten UN solo espacio, como en cualquier
+  navegador: Google y YouTube las ven todas, y entrar a sus webs es rápido.
+  Las cuentas aparecen solas en la tira cuando inicias sesión. Al tocar otra
+  cuenta en la tira estando en una web de Google o YouTube, la página se
+  recarga con esa cuenta. Las direcciones que usa ese cambio están en
+  config.json ("cambio_cuenta"), por si Google las cambia.
+- OPCIONAL (apagado): "Cada cuenta en un espacio aparte", en el panel de
+  cuentas (clic derecho en la foto) o "cuentas_separadas" en config.json.
+  Al cambiarlo, la lista de cuentas empieza de cero. Lo que sigue describe
+  ese modo:
+- Cada cuenta vive en su propio CONTENEDOR: un espacio separado del motor
+  con sus propias cookies y sesiones. Así puedes tener varias cuentas a la
+  vez, y los servicios no pueden relacionarlas entre sí.
+- Las pestañas abiertas desde una cuenta muestran su foto en lugar del
+  puntito, y lo que abran también se queda en ese contenedor.
+- Solus sabe qué webs son de Google (YouTube, Gmail, Drive...) y cuáles de
+  Microsoft (Outlook, OneDrive, Xbox...). Vayas como vayas a ellas (barra,
+  enlace, historial), se abren con tu cuenta ACTIVA de ese tipo. El resto de
+  webs no ve tus cuentas.
+- Si cierras la pestaña de un inicio de sesión sin terminarlo, esa cuenta
+  vacía se quita sola.
+- La lista de cuentas se guarda escondida y cifrada, como el historial.
+- La lista de servicios está en interfaz\menu.html (PROVEEDORES): puedes
+  agregar o quitar servicios sin compilar. Las páginas de inicio de sesión
+  también están ahí (y en interfaz\app.js, LOGIN); por seguridad, Solus solo
+  acepta direcciones de Google o Microsoft.
+- Al quitar una cuenta de Solus, su sesión puede seguir guardada en el
+  motor; si quieres borrarla del todo, cierra sesión en la web primero.
+
+Novedades de la versión 3
+-------------------------
+- ESCUDO contra rastreadores y anuncios (al final de la barra de direcciones).
+  Usa la lista pública "HaGeZi Multi PRO", que se descarga sola en segundo
+  plano y se actualiza cada semana (en %LOCALAPPDATA%\Solus\listas).
+  Lo de la misma web nunca se bloquea.
+  * Escudito blanco = todo normal.
+  * Escudito de color = la página pide algo (un permiso, o algo bloqueado
+    que suele ser necesario, como una verificación anti-robots o un pago).
+  * Clic en el escudo: ves todo lo bloqueado y permites lo que quieras,
+    "solo esta vez" o "siempre aquí". NADA se concede solo.
+- PERMISOS (cámara, micrófono, ubicación, notificaciones...): negados
+  siempre hasta que tú los permitas desde el escudo.
+- Señal de privacidad GPC completa: también como encabezado "Sec-GPC: 1".
+- LUPA junto a los botones de ventana (o Ctrl+H): buscador, pestañas
+  abiertas, cerradas hace poco e historial.
+- HISTORIAL solo en tu PC, escondido, cifrado con tu usuario de Windows,
+  y lo que lleva 15 días sin visitarse se borra solo.
+- Ahora las sesiones se guardan (ya no tienes que iniciar sesión cada día).
+- Los tres puntitos ahora viven dentro de la barra, junto al escudo.
+- Escribir "localhost:8000" o una IP local abre con http.
+
+Novedades de la versión 2
+-------------------------
+- Ahora se llama Solus, con su icono de sol synthwave en la ventana,
+  la barra de tareas y el archivo .exe.
+- Cerrar la única pestaña abierta ya no cierra Solus: abre una pestaña
+  nueva. (El botón X de la ventana sí cierra Solus.)
+- Botones de minimizar, maximizar y cerrar con los iconos de Windows.
+- Tu configuración anterior se copia sola a la carpeta nueva de Solus.
+
+Qué trae Solus
+--------------
+- Barra de título propia: flechita, pestañas, botón +, minimizar, maximizar y cerrar.
+- Barra de direcciones con DuckDuckGo: escribe una web o una búsqueda y Enter.
+- Atrás, adelante y recargar.
+- Fondo global (imagen, GIF o video) detrás de toda la parte de arriba,
+  y completo en las pestañas nuevas.
+- Clic derecho sobre el fondo de una pestaña nueva: cambiar, quitar o
+  ajustar el fondo, y pausar el video.
+- Botón +: clic normal = nueva pestaña; clic derecho = nueva ventana o
+  ventana privada.
+- Menú ⋯: zoom, editar configuración, recargar interfaz y herramientas
+  de desarrollo.
+- Colores de letras, sombra, velo, oscurecido al pasar el mouse y fuente,
+  configurables desde el archivo de configuración (la página de
+  Personalización llegará en una próxima versión).
+- Privacidad: modo incógnito por defecto, señal "Global Privacy Control",
+  y menos conexiones de fondo del motor.
+
+
+Cómo compilarlo
+---------------
+En PowerShell, dentro de esta carpeta:
+
+    cargo build --release
+
+El programa queda en  target\release\solus.exe
+La primera vez tarda varios minutos; las siguientes, mucho menos.
+
+
+Cómo instalarlo
+---------------
+Solus necesita dos cosas juntas en la misma carpeta:
+
+    solus.exe
+    interfaz\        (la carpeta con index.html, estilo.css, app.js y menu.html)
+
+Puedes copiar ambas a donde quieras, por ejemplo:
+    C:\Users\Usuario\Aplicaciones\Solus\
+
+Mientras pruebas, también funciona directo desde target\release, porque
+el programa busca la carpeta "interfaz" en las carpetas superiores.
+
+
+CÓMO ACTUALIZAR SIN REINSTALAR NADA
+-----------------------------------
+Solus está separado en tres partes independientes:
+
+1) La INTERFAZ (carpeta "interfaz"): todo lo visual.
+   Para actualizarla, reemplaza los archivos de la carpeta y pulsa
+   Ctrl+Shift+R (o menú ⋯ > Recargar interfaz). Ni siquiera hace falta
+   cerrar Solus. ¡Tus pestañas abiertas se conservan!
+
+2) El PROGRAMA (solus.exe): la parte en Rust.
+   Solo cambia cuando agregamos funciones nuevas "por dentro".
+   Cierra Solus, reemplaza el .exe y vuelve a abrirlo.
+
+3) TU CONFIGURACIÓN: vive aparte, en
+       %APPDATA%\Solus\config.json
+   Nunca se borra al actualizar. Si una versión nueva trae opciones
+   nuevas, se agregan solas sin tocar las tuyas.
+
+Los datos del motor (caché, etc.) están en
+       %LOCALAPPDATA%\Solus\
+
+
+Atajos de teclado
+-----------------
+Ctrl+T          Nueva pestaña
+Ctrl+W          Cerrar pestaña (si es la única, abre una nueva)
+Ctrl+Tab        Pestaña siguiente (Ctrl+Shift+Tab: anterior)
+Ctrl+L          Ir a la barra de direcciones
+Ctrl+N          Nueva ventana
+Ctrl+Shift+N    Nueva ventana privada
+Ctrl+H          Lupa: pestañas e historial
+Ctrl+Shift+R    Recargar la interfaz (tras actualizar sus archivos)
+F5              Recargar la página
+Alt+← / Alt+→   Atrás / adelante
+Clic central    Cerrar una pestaña
+
+
+Opciones del archivo de configuración
+-------------------------------------
+"buscador"               Dirección del buscador (DuckDuckGo por defecto)
+
+"privacidad"
+  "incognito"            true = olvida sesiones y cookies al cerrar
+  "conservar_cookies"    false = al cerrar se borran todas las cookies
+                         (es el interruptor del panel de Cookies)
+  "cookies_terceros"     false = una web no puede dejarte cookies desde
+                         dentro de otra (se aplica al reabrir)
+  "rastreo_estricto"     true = protección de rastreo del motor en nivel
+                         estricto (interruptor en el panel del escudo);
+                         false = nivel equilibrado
+  "ocultar_pc"           true = componentes inventados (interruptor del escudo)
+  "pc_aleatorio"         true = distintos en cada sesión y cada web;
+                         false = siempre el mismo PC "común"
+  "ruido_huella"         true = ruido en dibujo y sonido (interruptor del escudo)
+  "solo_https"           true = siempre intenta la versión segura y avisa
+  "limpiar_enlaces"      true = quita las etiquetas de rastreo de los enlaces
+  "bloqueador"           true = escudo activado
+  "senal_gpc"            true = pide a las webs no vender tus datos
+  "smartscreen"          false = no envía las direcciones a Microsoft.
+                         (Ojo: SmartScreen también avisa de webs peligrosas;
+                         si lo activas, ganas esa protección.)
+                         Los cambios de privacidad se aplican al reabrir.
+
+"historial"
+  "guardar"              true = guarda el historial (cifrado, solo en tu PC)
+  "dias"                 Días sin visitar una página antes de borrarla (15)
+
+"excepciones"            Lo que permitiste "siempre aquí" desde el escudo,
+                         por sitio. Puedes borrar líneas para revocarlo.
+
+"fondo"
+  "ruta"                 Archivo de imagen, GIF o video (mp4 o webm)
+  "ajuste"               cubrir | ajustar | centrar | estirar
+  "oscurecer"            0 a 1 (oscurece el fondo)
+  "desenfoque"           píxeles de desenfoque del fondo
+  "pausar_sin_foco"      true = pausa el video si usas otra aplicación
+
+"tema"
+  "acento"               Color de detalles (por defecto naranja)
+  "color_alerta"         Color del escudito cuando una página pide algo
+  "texto_activa"         Color de letras de la pestaña activa
+  "texto_inactiva"       Color de letras de las demás pestañas
+  "texto_barra"          Color de letras e iconos de la barra
+  "sombra_texto"         true = sombra en letras e iconos
+  "velo_superior"        0 a 1: oscurecido general de la parte de arriba
+  "desenfoque_superior"  Efecto cristal de la parte de arriba (píxeles)
+  "color_hover"          Color del velo al pasar el mouse
+  "oscurecer_hover"      0 a 1: intensidad de ese velo
+  "activa_siempre_oscura" true = la pestaña activa y la barra al escribir
+                         se quedan oscurecidas
+  "transicion_ms"        Velocidad de la animación del velo
+  "linea"                false = quita la línea entre pestañas y barra
+  "color_linea"          Color de esa línea (vacío = el color de acento)
+  "grosor_linea"         Grosor en píxeles (1 por defecto)
+  "opacidad_linea"       0 a 1
+  "brillo_linea"         true = la línea brilla un poquito
+  "desvanecer_linea"     "derecha" (por defecto), "izquierda", "centro" o "no"
+  "fuente"               Cualquier fuente instalada en Windows
+  "tamano_fuente"        Tamaño de letra de la parte de arriba
+
+Tras editar el archivo, guarda y pulsa Ctrl+Shift+R para ver los cambios.
+
+
+Archivos del proyecto
+---------------------
+src\main.rs        Ventana, pestañas, menús y comunicación con la interfaz.
+src\config.rs      Cargar y guardar la configuración.
+src\protocolo.rs   Sirve la interfaz y tu fondo (videos por partes).
+src\bloqueo.rs     El escudo: listas, decisiones y excepciones.
+src\motor.rs       Lo que solo existe en Windows: enganche al motor y cifrado.
+src\historial.rs   Historial escondido, cifrado y con limpieza automática.
+src\cuentas.rs     Cuentas: lista cifrada y contenedores separados.
+interfaz\          Todo lo visual: HTML, CSS y JavaScript.
+recursos\          El logo: solus.ico (para el .exe), los SVG y el icono de ventana.
+build.rs           Le pone el icono y el nombre al .exe al compilar.

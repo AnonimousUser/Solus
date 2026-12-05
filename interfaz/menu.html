@@ -1,0 +1,3006 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --acento: #ff7a1a; --alerta: #3de8ff; --fuente: "Segoe UI", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #1b1b20; color: #ececec; overflow: hidden; user-select: none;
+               font-family: var(--fuente); font-size: 13px; }
+  #caja { display: inline-flex; flex-direction: column; border: 1px solid #34343c; }
+  button { font: inherit; color: inherit; }
+  .muted { color: #9a9aa6; }
+
+  /* ---------- Menú sencillo ---------- */
+  .menu { min-width: 220px; padding: 6px; display: flex; flex-direction: column; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 6px;
+          white-space: nowrap; cursor: default; }
+  .item:hover { background: #2c2c34; }
+  .item .item-interruptor { margin-left: auto; margin-right: -4px; padding: 0; pointer-events: none; }
+  .item.deshabilitado { opacity: .5; }
+  .item.deshabilitado:hover { background: transparent; }
+  .marca { width: 14px; color: var(--acento); text-align: center; }
+  .texto { flex: 1; }
+  .atajo { color: #8d8d98; font-size: 11px; background: #26262d; padding: 2px 6px; border-radius: 4px; }
+  .sep { height: 1px; background: #2f2f37; margin: 5px 4px; }
+  .zoom { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+  .zoom button { width: 26px; height: 24px; border: 0; border-radius: 5px; background: #2c2c34; font-size: 15px; }
+  .zoom button:hover { background: #3a3a44; }
+  .zoom .pct { min-width: 44px; text-align: center; cursor: pointer; }
+
+  /* ---------- Paneles (escudo y lupa) ---------- */
+  .panel { display: flex; flex-direction: column; }
+  .cabecera { padding: 14px 16px 10px; display: flex; align-items: center; gap: 10px; }
+  .cabecera h1 { font-size: 15px; font-weight: 600; }
+  .cabecera .sitio { margin-left: auto; font-size: 12px; }
+  .lista { overflow-y: auto; padding: 0 8px 10px; }
+  .lista::-webkit-scrollbar { width: 8px; }
+  .lista::-webkit-scrollbar-thumb { background: #3a3a44; border-radius: 4px; }
+  h2 { font-size: 12px; font-weight: 600; color: #b9b9c4; padding: 12px 8px 6px; }
+  h2.alerta { color: var(--alerta); }
+  .fila { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; }
+  .fila.clic:hover { background: #2a2a32; cursor: default; }
+  .fila .info { flex: 1; min-width: 0; }
+  .fila .t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila .t2 { font-size: 11px; color: #8f8f9b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .avatar { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; flex: none;
+            font-weight: 600; font-size: 13px; color: #fff; }
+  .x { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; opacity: 0; flex: none; }
+  .fila:hover .x { opacity: .8; }
+  .x:hover { background: #3a3a44; opacity: 1; }
+  .activa-tag { font-size: 10px; color: var(--acento); border: 1px solid var(--acento); border-radius: 4px; padding: 1px 5px; }
+  .botones { display: flex; gap: 6px; flex: none; }
+  .btn { border: 0; border-radius: 6px; background: #2c2c34; padding: 5px 9px; font-size: 12px; white-space: nowrap; }
+  .btn:hover { background: #3a3a44; }
+  .btn.fuerte { background: var(--acento); color: #1a0d05; font-weight: 600; }
+  .btn.fuerte:hover { filter: brightness(1.1); }
+  .vacio { padding: 18px 12px; text-align: center; }
+  .pie { padding: 10px 16px 14px; border-top: 1px solid #2f2f37; display: flex; flex-direction: column; gap: 8px; }
+  .pie .linea { display: flex; align-items: center; gap: 8px; }
+  .pie .linea span { flex: 1; font-size: 12px; }
+  .nota { font-size: 11px; color: #8f8f9b; }
+  .buscador { margin: 12px 12px 4px; display: flex; align-items: center; gap: 8px; background: #121216;
+              border: 1px solid #34343c; border-radius: 8px; padding: 0 10px; height: 36px; }
+  .buscador:focus-within { border-color: var(--acento); }
+  .buscador input { flex: 1; border: 0; outline: 0; background: transparent; color: inherit; font: inherit;
+                    user-select: text; -webkit-user-select: text; }
+  .buscador svg { width: 15px; height: 15px; fill: none; stroke: #9a9aa6; stroke-width: 1.6; stroke-linecap: round; }
+  .buscador kbd { font-size: 10px; color: #8d8d98; background: #26262d; padding: 2px 6px; border-radius: 4px; font-family: inherit; }
+  .enlace { background: transparent; border: 0; color: #9a9aa6; font-size: 12px; text-decoration: underline; cursor: pointer; align-self: flex-start; }
+  /* Lupa > Pinboards */
+  .lupa-arriba { display: flex; align-items: center; gap: 6px; margin: 12px 12px 4px; }
+  .lupa-arriba .buscador { margin: 0; flex: 1; }
+  .btn-pins { height: 36px; border: 1px solid #34343c; border-radius: 8px; background: #121216; padding: 0 10px;
+              display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+  .btn-pins:hover { border-color: #4a4a54; background: #1c1c22; }
+  .btn-pins.on { border-color: var(--acento); color: var(--acento); }
+  .btn-pins svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .tablero-color { width: 28px; height: 28px; border-radius: 7px; flex: none; display: grid; place-items: center; }
+  .tablero-color svg { width: 15px; height: 15px; fill: none; stroke: #111; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .cuenta-pin { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; }
+  .cuenta-pin svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .fila input.renombrar { width: 100%; font: inherit; color: inherit; background: #121216; border: 1px solid var(--acento);
+                          border-radius: 6px; padding: 3px 6px; outline: 0; user-select: text; -webkit-user-select: text; }
+  .nuevo-tablero { margin: 6px 8px; display: flex; gap: 6px; }
+  .nuevo-tablero input { flex: 1; font: inherit; color: inherit; background: #121216; border: 1px solid #34343c; border-radius: 6px;
+                         padding: 5px 8px; outline: 0; user-select: text; -webkit-user-select: text; }
+  .nuevo-tablero input:focus { border-color: var(--acento); }
+  .x.peligro { opacity: 1; color: #ff6b6b; }
+  .atajo-rapido { font-size: 10px; color: #8d8d98; background: #26262d; padding: 2px 6px; border-radius: 4px; font-family: inherit; flex: none; }
+  .rapidos .fila .favicon { width: 20px; height: 20px; border-radius: 5px; flex: none; }
+  .aviso-smartscreen { border: 1px solid #6b3a2a; background: #2a1d1a; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
+  .aviso-smartscreen b { display: block; margin-bottom: 6px; color: #ffb38a; }
+  .aviso-smartscreen p { margin: 0 0 6px; color: #d9c8c2; line-height: 1.45; }
+  .aviso-smartscreen .botones { justify-content: flex-end; margin-top: 8px; }
+  .btn.peligro { background: #a8442a; color: #fff; }
+  .btn.peligro:hover { background: #c0512f; }
+  .x .papelera { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+  .x:hover .papelera { stroke: #ff6b6b; }
+  .enlace:hover { color: #e06a6a; }
+  /* ---------- Cuentas ---------- */
+  .perfil { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
+  .perfil .grande { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none;
+                    box-shadow: 0 0 0 2px var(--acento); display: grid; place-items: center; font-size: 20px; font-weight: 600; }
+  .perfil .nombre { font-size: 15px; font-weight: 600; }
+  .perfil .info { flex: 1; min-width: 0; }
+  /* Flechita para pasar de los servicios a tus cuentas (y de vuelta) */
+  .flecha { width: 30px; height: 30px; flex: none; border: 0; border-radius: 8px; background: transparent;
+            color: #b8b8c4; display: grid; place-items: center; cursor: pointer; }
+  .flecha:hover { background: #2c2c34; color: var(--acento); }
+  .flecha svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .rejilla { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px 6px 12px 10px;
+             max-height: 196px; overflow-y: auto; overflow-x: hidden; }
+  .rejilla::-webkit-scrollbar { width: 6px; }
+  .rejilla::-webkit-scrollbar-thumb { background: #3a3a44; border-radius: 3px; }
+  .rejilla::-webkit-scrollbar-thumb:hover { background: var(--acento); }
+  .servicio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; min-width: 0;
+              border-radius: 10px; cursor: default; }
+  .servicio:hover { background: #2a2a32; }
+  .servicio img, .servicio .letra { width: 30px; height: 30px; border-radius: 8px; }
+  .servicio .letra { display: grid; place-items: center; font-weight: 600; color: #fff; }
+  .servicio span { font-size: 11px; color: #c9c9d3; text-align: center; max-width: 66px;
+                   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .formulario { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; width: 320px; }
+  .formulario h1 { font-size: 15px; font-weight: 600; }
+  .formulario label { font-size: 12px; color: #b9b9c4; display: flex; flex-direction: column; gap: 5px; }
+  .formulario input { height: 32px; border-radius: 7px; border: 1px solid #34343c; background: #121216; color: inherit;
+                      padding: 0 10px; font: inherit; outline: 0; user-select: text; -webkit-user-select: text; }
+  .formulario input:focus { border-color: var(--acento); }
+  .tipos { display: flex; gap: 6px; }
+  .tipos button { flex: 1; height: 32px; border-radius: 7px; border: 1px solid #34343c; background: #222228; }
+  .tipos button.sel { border-color: var(--acento); background: #2c2620; }
+  .fila-foto { display: flex; align-items: center; gap: 10px; }
+  .fila-foto .grande { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
+                       font-weight: 600; font-size: 18px; color: #fff; flex: none; }
+  .acciones { display: flex; justify-content: flex-end; gap: 8px; }
+  .grande-btn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; font-size: 13px; }
+  .grande-btn img { width: 18px; height: 18px; }
+  /* ---------- Descargas ---------- */
+  .descarga { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; }
+  .descarga.clic:hover { background: #2a2a32; }
+  .descarga .tipo-archivo { width: 34px; height: 40px; border-radius: 6px; flex: none; display: grid; place-items: center;
+                            font-size: 9px; font-weight: 700; letter-spacing: .3px; color: #1a0d05; background: var(--acento); }
+  .descarga.apagada .tipo-archivo { background: #3a3a44; color: #b8b8c4; }
+  .descarga .info { flex: 1; min-width: 0; }
+  .descarga .t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .descarga.apagada .t1 { color: #9a9aa6; text-decoration: line-through; }
+  .descarga .t2 { font-size: 11px; color: #8f8f9b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .descarga .t2.mal { color: #e06a6a; }
+  .descarga .barra-prog { height: 4px; border-radius: 2px; background: #2c2c34; margin-top: 5px; overflow: hidden; }
+  .descarga .barra-prog i { display: block; height: 100%; width: 0; border-radius: 2px;
+                            background: linear-gradient(90deg, #ffe14d, #ff9a2e 50%, #ff3d7f); transition: width 200ms; }
+  .descarga.pausa .barra-prog i { background: #6a6a76; }
+  .descarga .barra-prog.sin-total i { width: 30% !important; animation: ir-venir 1.2s ease-in-out infinite alternate; }
+  @keyframes ir-venir { from { margin-left: 0; } to { margin-left: 70%; } }
+  .descarga .botones { display: flex; gap: 2px; flex: none; }
+  .descarga .botones button { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: #b8b8c4;
+                              display: grid; place-items: center; }
+  .descarga .botones button:hover { background: #34343c; color: var(--acento); }
+  .descarga .botones svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .donde-descargas { font-size: 11px; color: #8f8f9b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pie .interruptor { align-self: flex-start; margin-left: -6px; }
+  /* ---------- Marcadores ---------- */
+  .marc-arriba { display: flex; align-items: center; gap: 6px; margin: 12px 12px 6px; }
+  .marc-arriba .buscador { margin: 0; flex: 1; }
+  .marc-boton { width: 36px; height: 36px; border: 1px solid #34343c; border-radius: 8px; background: #121216; color: #b8b8c4;
+                display: grid; place-items: center; flex: none; }
+  .marc-boton:hover { color: var(--acento); border-color: var(--acento); }
+  .marc-boton svg, .icono-carpeta svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5;
+                                        stroke-linecap: round; stroke-linejoin: round; }
+  .arbol { padding: 2px 6px 10px; }
+  .nodo { display: flex; align-items: center; gap: 7px; height: 30px; padding-right: 8px; border-radius: 6px; white-space: nowrap; }
+  .nodo:hover { background: #2a2a32; }
+  .nodo .flechita { width: 10px; font-size: 10px; color: #8f8f9b; flex: none; text-align: center; }
+  .nodo .icono-carpeta { color: #d8b26e; display: grid; flex: none; }
+  .nodo .nombre { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .nodo .sitio { margin-left: auto; padding-left: 10px; font-size: 11px; color: #7d7d89; overflow: hidden; text-overflow: ellipsis;
+                 min-width: 0; flex: 0 1 auto; max-width: 45%; }
+  .nodo .cuenta { margin-left: auto; padding-left: 10px; font-size: 11px; color: #7d7d89; flex: none; }
+  .nodo .avatar { width: 18px; height: 18px; border-radius: 5px; font-size: 10px; }
+  .nodo .favicon { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; flex: none; }
+  .nodo.arrastrando { opacity: .4; }
+  .nodo.soltar-dentro { box-shadow: inset 0 0 0 1.5px var(--acento); background: #2c2620; }
+  .nodo.soltar-antes { box-shadow: inset 0 2px 0 0 var(--acento); }
+  .nodo input.renombrar { flex: 1; min-width: 0; height: 24px; background: #121216; border: 1px solid var(--acento); border-radius: 5px;
+                          color: inherit; font: inherit; padding: 0 6px; outline: 0; user-select: text; -webkit-user-select: text; }
+  .contextual { position: fixed; z-index: 50; min-width: 190px; padding: 4px; background: #1d1d23; border: 1px solid #34343c;
+                border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); display: flex; flex-direction: column; }
+  .contextual button { text-align: left; border: 0; background: transparent; color: inherit; font: inherit; padding: 7px 10px; border-radius: 5px; }
+  .contextual button:hover { background: #2a2a32; }
+  .contextual button.peligro { color: #e06a6a; }
+  /* Ventanita de la estrella */
+  .form-marcador { padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .campo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9a9aa6; }
+  .campo input, .campo select { height: 32px; background: #121216; border: 1px solid #34343c; border-radius: 7px; color: #e8e8ee;
+                                font: inherit; font-size: 13px; padding: 0 8px; outline: 0; user-select: text; -webkit-user-select: text; }
+  .campo input:focus, .campo select:focus { border-color: var(--acento); }
+  .campo select option { background: #1d1d23; }
+  /* Efecto RGB en menús y paneles (si lo elegiste en Tema) */
+  @property --acento { syntax: '<color>'; inherits: true; initial-value: #ff7a1a; }
+  @keyframes ciclo-acento { 0%, 100% { --acento: #ff3d3d; } 17% { --acento: #ffb03d; } 33% { --acento: #e9ff3d; }
+  50% { --acento: #3dff8b; } 67% { --acento: #3dc5ff; } 83% { --acento: #a03dff; } }
+  html.rgb { animation: ciclo-acento var(--velocidad-rgb, 6s) linear infinite; }
+  /* Botón pequeño RGB (y "Teñir"): un interruptor de texto */
+  .mini-toggle { border: 1px solid #34343c; background: transparent; color: #7d7d89; border-radius: 5px; font-size: 10px; padding: 2px 5px; flex: none; }
+  .mini-toggle:hover { color: #e6e6ea; }
+  .mini-toggle.on { color: #fff; border-color: transparent;
+    background: linear-gradient(90deg, #ff3d3d, #ffb03d, #e9ff3d, #3dff8b, #3dc5ff, #a03dff); }
+  /* Marcos de tu foto: vistas previas (los mismos marcos que en la barra) */
+  .marcos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 2px 2px; }
+  .prev-marco { position: relative; height: 62px; border: 1px solid #34343c; border-radius: 8px; background: #121216;
+                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 10px; color: #9a9aa6; }
+  .prev-marco:hover { border-color: #5a5a66; }
+  .prev-marco.on { border-color: var(--acento); background: #2c2620; color: var(--acento); }
+  .prev-marco .foto { position: relative; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #ff9a2e, #a970ff); }
+  .prev-marco .foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .prev-marco .marco { position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; }
+  .prev-marco .nombre-marco { max-width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prev-marco .quitar { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border: 0; border-radius: 50%;
+                        background: rgba(0,0,0,.6); color: #fff; font-size: 9px; display: none; place-items: center; }
+  .prev-marco:hover .quitar { display: grid; }
+  .prev-marco .quitar:hover { background: #c0392b; }
+  .prev-marco.subir-marco .mas { font-size: 18px; line-height: 1; }
+
+.prev-marco[data-marco="anillo"] .marco { background: var(--marco-c1); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px + .5px)); }
+.prev-marco[data-marco="degradado"] .marco { background: conic-gradient(var(--marco-c1), var(--marco-c2), var(--marco-c1)); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 3px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 3px + .5px)); animation: marco-girar 6s linear infinite; }
+.prev-marco[data-marco="neon"] .marco { background: var(--marco-c1); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + .5px)); filter: drop-shadow(0 0 2px var(--marco-c1)) drop-shadow(0 0 6px var(--marco-c1)); }
+.prev-marco[data-marco="rgb"] .marco { background: conic-gradient(#ff3d3d, #ffb03d, #e9ff3d, #3dff8b, #3dc5ff, #a03dff, #ff3d3d); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 3px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 3px), #000 calc(100% - 3px + .5px));
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, .35)); animation: marco-girar 3s linear infinite; }
+.prev-marco[data-marco="sol"] .marco { margin: -5px; background: repeating-conic-gradient(var(--marco-c1) 0 7deg, transparent 7deg 30deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 66%, #000 70%, #000 96%, transparent 100%);
+  mask: radial-gradient(circle closest-side, transparent 66%, #000 70%, #000 96%, transparent 100%);
+  filter: drop-shadow(0 0 2px var(--marco-c1)); animation: marco-girar 18s linear infinite; }
+.prev-marco[data-marco="chispas"] .marco { margin: -3px; background: repeating-conic-gradient(var(--marco-c1) 0 5deg, transparent 5deg 30deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px + .5px)); filter: drop-shadow(0 0 2px var(--marco-c1)) drop-shadow(0 0 4px var(--marco-c2));
+  animation: marco-girar 4s linear infinite; }
+.prev-marco[data-marco="pulso"] .marco { background: var(--marco-c1); -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + .5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px + .5px)); animation: marco-pulso 1.6s ease-in-out infinite; }
+.prev-marco[data-marco="propio"] .marco { margin: -7px; border-radius: 0; background: var(--marco-imagen) center / contain no-repeat; }
+@keyframes marco-girar { to { transform: rotate(1turn); } }
+@keyframes marco-pulso { 0%, 100% { filter: drop-shadow(0 0 1px var(--marco-c1)); opacity: .75; }
+  50% { filter: drop-shadow(0 0 5px var(--marco-c1)) drop-shadow(0 0 9px var(--marco-c1)); opacity: 1; } }
+
+  /* Formas de la línea */
+  .formas-linea { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px 2px 2px; }
+  .forma-linea { height: 44px; border: 1px solid #34343c; border-radius: 7px; background: #121216; color: #9a9aa6; font-size: 10px;
+                 display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0 3px; }
+  .forma-linea:hover { border-color: #5a5a66; }
+  .forma-linea.on { border-color: var(--acento); background: #2c2620; color: var(--acento); }
+  .forma-linea .dibujo { width: 100%; height: 10px; background: var(--acento);
+                         -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x; -webkit-mask-position: 0 50%; mask-position: 0 50%; }
+  /* Diseño propio de pestañas: vista previa de cada imagen */
+  .piel-previa { width: 80px; height: 22px; border-radius: 6px; flex: none; background: #121216 center / 100% 100% no-repeat;
+                 box-shadow: inset 0 0 0 1px #34343c; }
+  /* ---------- Personalización ---------- */
+  /* Pestañas General / Tema */
+  .pestanas-pers { display: flex; gap: 4px; margin: 2px 18px 0; }
+  .pestanas-pers .pest { border: 0; background: transparent; color: #9a9aa6; padding: 6px 14px; border-radius: 7px;
+                         font-weight: 600; font-size: 12px; letter-spacing: .3px; }
+  .pestanas-pers .pest:hover { background: #2a2a32; color: #e6e6ea; }
+  .pestanas-pers .pest.on { background: #2c2c34; color: var(--acento); }
+  /* Editor de tema */
+  .muestras { display: flex; align-items: center; gap: 5px; }
+  .muestra { width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+  .muestra:hover { transform: scale(1.15); }
+  .muestra.on { outline: 2px solid #fff; outline-offset: 2px; }
+  .selector-color { width: 26px; height: 22px; border: 0; padding: 0; background: transparent; }
+  .ajuste select { height: 28px; max-width: 180px; background: #121216; border: 1px solid #34343c; border-radius: 6px; color: #e8e8ee;
+                   font: inherit; font-size: 12px; padding: 0 6px; outline: 0; }
+  .ajuste select:focus { border-color: var(--acento); }
+  .ajuste select option { background: #1d1d23; }
+  .con-valor { display: flex; align-items: center; gap: 8px; }
+  .valor-ajuste { min-width: 34px; text-align: right; color: #9a9aa6; font-size: 12px; }
+  .temas { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 4px 4px; }
+  .chip-tema { display: flex; align-items: center; gap: 6px; border: 1px solid #34343c; background: #202027; border-radius: 999px;
+               padding: 3px 3px 3px 9px; font-size: 12px; }
+  .chip-tema:hover { border-color: var(--acento); }
+  .chip-tema .punto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .chip-tema .x2 { border: 0; background: transparent; color: #9a9aa6; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; }
+  .chip-tema .x2:hover { background: #c0392b; color: #fff; }
+  .guardar-tema { display: flex; gap: 6px; padding: 4px; }
+  /* Iconos propios */
+  .pieza .prev-icono { width: 22px; height: 22px; flex: none; display: grid; place-items: center; color: #e8e8ee; }
+  .pieza .prev-icono svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .pieza .prev-icono svg.relleno { fill: currentColor; stroke: none; }
+  .pieza .prev-icono img { width: 18px; height: 18px; object-fit: contain; }
+  .pieza .prev-icono .tenido { width: 18px; height: 18px; background: currentColor; }
+  .pieza .subir { padding: 3px 8px; font-size: 11px; }
+  .pieza .tenir { border: 1px solid #34343c; background: transparent; color: #7d7d89; border-radius: 5px; font-size: 10px; padding: 2px 5px; }
+  .pieza .tenir.on { color: var(--acento); border-color: var(--acento); }
+  .packs-iconos { display: flex; gap: 6px; padding: 6px 4px 2px; }
+  /* Muestras de diseño de icono */
+  .estilos-iconos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 4px 2px 2px; }
+  .estilo-icono { height: 50px; border: 1px solid #34343c; border-radius: 8px; background: #121216; color: var(--muestra-color, #fff);
+                  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 10px; }
+  .estilo-icono span { color: #9a9aa6; }
+  .estilo-icono:hover { border-color: #5a5a66; }
+  .estilo-icono.on { border-color: var(--acento); background: #2c2620; }
+  .estilo-icono.on span { color: var(--acento); }
+  .estilo-icono svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .estilo-icono.fino svg { stroke-width: 1.1; }
+  .estilo-icono.grueso svg { stroke-width: 2.3; }
+  .estilo-icono.anguloso svg { stroke-linecap: square; stroke-linejoin: miter; }
+  .estilo-icono.duotono svg path { fill: color-mix(in srgb, currentColor 28%, transparent); }
+  .estilo-icono.neon svg { filter: drop-shadow(0 0 1.5px currentColor) drop-shadow(0 0 4px currentColor); }
+  /* Avanzado: una fila por pieza */
+  .avanzado-btn { border: 0; background: transparent; color: #9a9aa6; font-size: 12px; padding: 4px 8px; border-radius: 6px; }
+  .avanzado-btn:hover { color: var(--acento); background: #2a2a32; }
+  .piezas { display: flex; flex-direction: column; gap: 3px; padding: 2px 0 4px; }
+  .pieza { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 18px; border-radius: 6px; background: #1c1c22; }
+  .pieza > span { flex: 1; min-width: 0; font-size: 12px; color: #c9c9d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pieza .sigue { font-size: 10px; color: #7d7d89; }
+  .pieza .volver { border: 0; background: transparent; color: #9a9aa6; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; }
+  .pieza .volver:hover { background: #34343c; color: #fff; }
+  .pieza .volver[hidden] { display: none; }
+  .guardar-tema input { flex: 1; min-width: 0; height: 30px; background: #121216; border: 1px solid #34343c; border-radius: 7px;
+                        color: #e8e8ee; font: inherit; font-size: 12px; padding: 0 8px; outline: 0; user-select: text; -webkit-user-select: text; }
+  .guardar-tema input:focus { border-color: var(--acento); }
+  .pie-ajustes .grupo-btn { display: flex; gap: 6px; margin-right: auto; }
+  /* Fondos: título con interruptor, tira de miniaturas y botón de añadir */
+  .seccion.con-interruptor { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; margin-bottom: 4px; }
+  .seccion .interruptor { margin-right: -6px; }
+  .galeria { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scroll-behavior: smooth; }
+  .galeria::-webkit-scrollbar { height: 6px; }
+  .galeria::-webkit-scrollbar-thumb { background: #3a3a44; border-radius: 3px; }
+  .galeria::-webkit-scrollbar-thumb:hover { background: var(--acento); }
+  .miniatura { position: relative; flex: none; width: 112px; height: 64px; border-radius: 8px; overflow: hidden; cursor: pointer;
+               background: #101015; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .miniatura img, .miniatura video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .miniatura.elegida { box-shadow: 0 0 0 2px var(--acento), 0 0 10px var(--acento); }
+  .miniatura .falta { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #9a9aa6; text-align: center; padding: 4px; }
+  .miniatura .tipo { position: absolute; left: 5px; bottom: 4px; font-size: 9px; padding: 1px 4px; border-radius: 3px; background: rgba(0,0,0,.6); color: #ddd; }
+  .miniatura .quitar { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border: 0; border-radius: 50%;
+                       background: rgba(0,0,0,.65); color: #fff; font-size: 11px; display: none; place-items: center; cursor: pointer; }
+  .miniatura:hover .quitar { display: grid; }
+  .miniatura .quitar:hover { background: #c0392b; }
+  .galeria-vacia { padding: 14px 10px; color: #8f8f9b; font-size: 12px; }
+  .fondos-apagados .galeria { opacity: .4; }
+  .ajustes.fondos-apagados > .ajuste { opacity: .45; } /* PÁGINAS con el fondo invisible apagado */
+  .miniatura.anadir { display: grid; place-items: center; font-size: 12px; color: #b8b8c4; background: #202027;
+                      box-shadow: inset 0 0 0 1px #34343c; }
+  .miniatura.anadir:hover { color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+  .miniatura.anadir b { display: block; font-size: 20px; font-weight: 400; line-height: 1; text-align: center; }
+  /* Si el panel no cabe en tu pantalla, se desplaza en vez de cortarse */
+  .personalizacion { overflow-y: auto; }
+  .personalizacion::-webkit-scrollbar { width: 6px; }
+  .personalizacion::-webkit-scrollbar-thumb { background: #3a3a44; border-radius: 3px; }
+  .personalizacion { width: 410px; display: flex; flex-direction: column; }
+  .personalizacion > header { display: flex; align-items: center; padding: 18px 18px 6px 20px; }
+  .personalizacion h1 { flex: 1; font-size: 14px; font-weight: 700; letter-spacing: .6px; color: var(--acento); }
+  .personalizacion .cerrar { width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; display: grid; place-items: center; }
+  .personalizacion .cerrar:hover { background: #2c2c34; }
+  .personalizacion .cerrar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .seccion { font-size: 11px; font-weight: 700; letter-spacing: .6px; color: #8f8f9b; margin: 14px 20px 8px; }
+  .ajustes { margin: 0 14px; padding: 6px; background: #17171c; border: 1px solid #2a2a31; border-radius: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .ajuste { display: grid; grid-template-columns: 1fr 50px 110px; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 7px; background: #202027; }
+  .ajuste > span { color: #e6e6ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Fila de opciones a elegir (tema claro / oscuro / el de Windows) */
+  .ajuste.opciones { grid-template-columns: 1fr auto; }
+  .ajuste .elegir { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; } /* Si no caben, pasan abajo */
+  .ajuste .elegir .btn.on { background: var(--acento); color: #1a0d05; font-weight: 600; }
+
+  /* Vista previa: el solecito de Solus mostrando el efecto */
+  .previa { position: relative; width: 50px; height: 34px; border-radius: 7px; overflow: hidden; flex: none;
+            background: linear-gradient(135deg, #3a1d0c, #1a1214 60%, #101015); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  .previa .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; }
+  .previa .pastilla { position: absolute; left: 50%; top: 50%; width: 30px; height: 22px; margin: -11px 0 0 -15px; border-radius: 6px; background: #000; opacity: 0; }
+  .previa .sol { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+  .previa .velo { position: absolute; inset: 0; background: #111116; opacity: 0; }
+  .previa .vineta { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 25%, #000 95%); }
+
+  /* Deslizador con el degradado del logo y un circulito que brilla como un sol */
+  .ajuste input[type=range] { -webkit-appearance: none; appearance: none; width: 110px; height: 20px; background: transparent; cursor: pointer; }
+  .ajuste input[type=range]::-webkit-slider-runnable-track {
+    height: 3px; border-radius: 2px;
+    background:
+      linear-gradient(to right, transparent var(--pct, 0%), #3a3a44 var(--pct, 0%)),
+      linear-gradient(to right, #ffe14d, #ff9a2e 50%, #ff3d7f);
+  }
+  .ajuste input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #fff6c2, #ffd23f 35%, #ff9a2e 70%, #ff3d7f);
+    box-shadow: 0 0 6px 1px rgba(255, 154, 46, .7);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  .ajuste input[type=range]:hover::-webkit-slider-thumb { box-shadow: 0 0 9px 2px rgba(255, 154, 46, .85); }
+  .ajuste input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); box-shadow: 0 0 14px 4px rgba(255, 160, 60, .95); }
+  .pie-ajustes { display: flex; justify-content: flex-end; padding: 12px 18px 16px; }
+  /* ---------- Cookies ---------- */
+  .cookies { width: 410px; display: flex; flex-direction: column; }
+  .cookies > header { display: flex; align-items: center; padding: 18px 18px 6px 20px; }
+  .cookies h1 { flex: 1; font-size: 14px; font-weight: 700; letter-spacing: .6px; color: var(--acento); }
+  .cookies .cerrar { width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; display: grid; place-items: center; }
+  .cookies .cerrar:hover { background: #2c2c34; }
+  .cookies .cerrar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .interruptor { display: flex; align-items: center; gap: 8px; margin-right: 8px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; font-size: 12px; color: #9a9aa6; }
+  .interruptor:hover { background: #2c2c34; }
+  .interruptor i { width: 28px; height: 16px; border-radius: 8px; background: #3a3a44; position: relative; transition: background 150ms; }
+  .interruptor i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #c9c9d2; transition: transform 150ms, background 150ms; }
+  .interruptor.on { color: #e8e8ee; }
+  .interruptor.on i { background: linear-gradient(90deg, #ffd23f, #ff7a1a, #ff3d81); }
+  .interruptor.on i::after { transform: translateX(12px); background: #fff; }
+  .pie .interruptor { margin: 0 -6px; padding: 4px 6px; color: inherit; text-align: left; }
+  .pie .interruptor span { flex: 1; }
+  .cookies .buscador { margin: 6px 18px 4px; }
+  .lista-cookies { max-height: 430px; overflow-y: auto; padding: 4px 12px 8px; }
+  .lista-cookies::-webkit-scrollbar { width: 8px; }
+  .lista-cookies::-webkit-scrollbar-thumb { background: #3a3a44; border-radius: 4px; }
+  .espacio { display: flex; align-items: center; gap: 8px; margin: 12px 6px 6px; font-size: 12px; font-weight: 700; color: #b9b9c4; }
+  .espacio .mini { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; font-size: 10px; color: #fff; }
+  .sitio { border-radius: 8px; background: #202027; margin: 4px 0; }
+  .sitio.sel { box-shadow: inset 0 0 0 1px var(--acento); }
+  .sitio > .cabeza { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: default; }
+  .sitio .nombre-sitio { flex: 1; min-width: 0; }
+  .sitio .nombre-sitio div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sitio .nombre-sitio div:last-child { font-size: 11px; color: #8f8f9b; }
+  .flecha { width: 22px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: #9a9aa6; transition: transform 150ms; }
+  .flecha:hover { background: #2c2c34; }
+  .sitio.abierto .flecha { transform: rotate(90deg); }
+  .galletas { display: none; padding: 0 10px 8px 38px; }
+  .sitio.abierto .galletas { display: block; }
+  .galleta { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; }
+  .galleta .info { flex: 1; min-width: 0; }
+  .galleta .info div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #dcdce2; }
+  .galleta .info div:last-child { font-size: 10px; color: #84848f; }
+  .marca-sel { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #5a5a66; flex: none; display: grid; place-items: center; cursor: pointer; }
+  .marca-sel.on { background: var(--acento); border-color: var(--acento); }
+  .marca-sel.on::after { content: "✓"; color: #1a0d05; font-size: 11px; font-weight: 700; }
+  .marca-sel.medio { border-color: var(--acento); }
+  .marca-sel.medio::after { content: ""; width: 8px; height: 2px; background: var(--acento); }
+  .barra-acciones { display: flex; align-items: center; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid #2f2f37; }
+  .barra-acciones span { flex: 1; font-size: 12px; color: #9a9aa6; }
+  .btn:disabled { opacity: .4; }
+  .btn.peligro { background: #5a1f1f; }
+  .btn.peligro:hover:not(:disabled) { background: #7a2626; }
+</style>
+</head>
+<body>
+<div id="caja"></div>
+<script src="idioma.js"></script>
+<script>
+'use strict';
+const enviar = (tipo, datos = {}) => window.ipc.postMessage(JSON.stringify({ tipo, ...datos }));
+// Si algo falla aquí, queda anotado en el registro de diagnóstico
+window.addEventListener('error', (e) => enviar('error_js', { texto: `${e.message} (${e.filename}:${e.lineno})` }));
+window.addEventListener('unhandledrejection', (e) => enviar('error_js', { texto: String(e.reason) }));
+const accion = (accion, datos = {}) => enviar('accion', { accion, ...datos });
+const caja = document.getElementById('caja');
+let datosLupa = null;
+let confirmarVaciado = false;
+
+// Texto tuyo o de una web (títulos, nombres, notas): el traductor no lo toca
+function propio(e) { e.dataset.sinTraducir = ''; return e; }
+
+function el(etiqueta, clase, texto) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+
+function host(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
+}
+
+// Iniciales de colores en vez de iconos de las webs: así no se contacta a nadie
+function avatar(texto) {
+  const letra = (host(texto) || '?').charAt(0).toUpperCase();
+  let h = 0;
+  for (const c of texto) h = (h * 31 + c.charCodeAt(0)) % 360;
+  const a = el('div', 'avatar', letra);
+  a.style.background = `hsl(${h}, 55%, 38%)`;
+  return a;
+}
+
+function hace(segundos) {
+  const s = Math.max(0, segundos);
+  if (s < 60) return 'ahora';
+  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
+  const d = Math.floor(s / 86400);
+  return d === 1 ? 'ayer' : `hace ${d} días`;
+}
+
+function avisarTamano() {
+  requestAnimationFrame(() => {
+    const r = caja.getBoundingClientRect();
+    enviar('tam', { w: Math.ceil(r.width), h: Math.ceil(r.height) });
+  });
+}
+
+// ---------------------------------------------------------------------
+//  Menú sencillo
+// ---------------------------------------------------------------------
+function dibujarMenu(items) {
+  const m = el('div', 'menu');
+  for (const it of items || []) {
+    if (it.separador) { m.appendChild(el('div', 'sep')); continue; }
+    if (it.tipo === 'zoom') {
+      const fila = el('div', 'zoom');
+      fila.innerHTML = '<span class="texto">Zoom</span><button data-p="-1">−</button>' +
+                       '<span class="pct" title="Restablecer" data-p="0">100%</span><button data-p="1">+</button>';
+      fila.querySelectorAll('[data-p]').forEach((b) =>
+        b.addEventListener('click', () => enviar('zoom', { paso: Number(b.dataset.p) })));
+      m.appendChild(fila);
+      enviar('zoom', { paso: 99 }); // solo para pedir el valor actual
+      continue;
+    }
+    const e = el('div', 'item' + (it.deshabilitado ? ' deshabilitado' : ''));
+    e.appendChild(el('span', 'marca', it.marcado ? '●' : ''));
+    e.appendChild(el('span', 'texto', it.texto));
+    if (it.atajo) e.appendChild(el('span', 'atajo', it.atajo));
+    // Opción con interruptor (encendido/apagado): se mueve ahí mismo y el menú no se cierra
+    if (it.interruptor) {
+      const inter = el('span', 'interruptor item-interruptor' + (it.encendido ? ' on' : ''));
+      inter.appendChild(el('i'));
+      e.appendChild(inter);
+      e.addEventListener('click', () => {
+        it.encendido = !it.encendido;
+        inter.classList.toggle('on', it.encendido);
+        enviar('elegido', { id: it.id, cerrar: false });
+      });
+      m.appendChild(e);
+      continue;
+    }
+    if (!it.deshabilitado) e.addEventListener('click', () => enviar('elegido', { id: it.id }));
+    m.appendChild(e);
+  }
+  caja.appendChild(m);
+}
+
+// ---------------------------------------------------------------------
+//  Panel del escudo: qué se bloqueó y qué pide la página
+// ---------------------------------------------------------------------
+function botonesPermitir(onAhora, onSiempre) {
+  const b = el('div', 'botones');
+  const ahora = el('button', 'btn', 'Solo esta vez');
+  const siempre = el('button', 'btn fuerte', 'Siempre aquí');
+  ahora.addEventListener('click', onAhora);
+  siempre.addEventListener('click', onSiempre);
+  b.append(ahora, siempre);
+  return b;
+}
+
+function dibujarEscudo(d) {
+  const p = el('div', 'panel');
+  p.style.width = '360px';
+  const cab = el('div', 'cabecera');
+  cab.appendChild(el('h1', '', 'Escudo de Solus'));
+  if (d.sitio) cab.appendChild(el('span', 'sitio muted', d.sitio));
+  p.appendChild(cab);
+
+  const lista = el('div', 'lista');
+  lista.style.maxHeight = '440px';
+  const bloqueados = d.bloqueados || [];
+  const necesarios = bloqueados.filter((b) => b.necesario);
+  const resto = bloqueados.filter((b) => !b.necesario);
+  const permisos = d.permisos || [];
+
+  if (!d.activo) {
+    lista.appendChild(el('div', 'vacio muted', 'El escudo está apagado en tu configuración.'));
+  } else if (d.sin_bloqueo) {
+    lista.appendChild(el('div', 'vacio muted', 'El escudo está desactivado en este sitio.'));
+  } else if (!bloqueados.length && !permisos.length) {
+    lista.appendChild(el('div', 'vacio muted', 'Nada bloqueado en esta página. Todo tranquilo.'));
+  }
+
+  if (permisos.length) {
+    lista.appendChild(el('h2', 'alerta', 'Esta página pide'));
+    for (const pm of permisos) {
+      const f = el('div', 'fila');
+      const info = el('div', 'info');
+      info.appendChild(el('div', 't1', pm.nombre));
+      info.appendChild(el('div', 't2', 'Negado por ahora'));
+      f.append(info, botonesPermitir(
+        () => accion('permitir_permiso', { clave: pm.clave, siempre: false }),
+        () => accion('permitir_permiso', { clave: pm.clave, siempre: true })));
+      lista.appendChild(f);
+    }
+  }
+  if (necesarios.length) {
+    lista.appendChild(el('h2', 'alerta', 'Parece necesario para la página'));
+    for (const b of necesarios) lista.appendChild(filaBloqueado(b));
+  }
+  // Dos secciones: lo que te rastrea y lo que es publicidad
+  const rastreo = resto.filter((b) => b.categoria === 'rastreo');
+  const anuncios = resto.filter((b) => b.categoria !== 'rastreo');
+  if (rastreo.length) {
+    const h = el('h2', '', `Rastreadores bloqueados (${rastreo.length})`);
+    h.title = Idioma.t('Registran lo que haces o miden tus visitas para crear un perfil tuyo. Bloquearlos no cambia cómo se ve la página.');
+    lista.appendChild(h);
+    for (const b of rastreo) lista.appendChild(filaBloqueado(b));
+  }
+  if (anuncios.length) {
+    const h = el('h2', '', `Anuncios bloqueados (${anuncios.length})`);
+    h.title = Idioma.t('Cargan publicidad o miden si la viste. Bloquearlos quita anuncios y hace la página más ligera.');
+    lista.appendChild(h);
+    for (const b of anuncios) lista.appendChild(filaBloqueado(b));
+  }
+  p.appendChild(lista);
+
+  // Protección de rastreo del propio motor: la segunda capa, para lo que el escudo deja pasar
+  const pie = el('div', 'pie');
+  const estricto = el('button', 'interruptor' + (d.estricto ? ' on' : ''));
+  estricto.title = d.estricto
+    ? 'El motor frena casi todos los rastreadores en todas las webs. Si una página se rompe, prueba a apagarlo.'
+    : 'Nivel equilibrado: el motor es más permisivo con las webs que usas a menudo.';
+  estricto.append(el('span', '', 'Protección de rastreo estricta'), el('i'));
+  estricto.addEventListener('click', () => accion('rastreo_estricto', { valor: !d.estricto }));
+  pie.appendChild(estricto);
+  // Ocultar tu PC a las webs: dos interruptores separados
+  const interruptorPC = (clave, texto, encendido, apagado) => {
+    const b = el('button', 'interruptor' + (d[clave] ? ' on' : ''));
+    b.title = d[clave] ? encendido : apagado;
+    b.append(el('span', '', texto), el('i'));
+    b.addEventListener('click', () => accion(clave, { valor: !d[clave] }));
+    pie.appendChild(b);
+  };
+  // Webs peligrosas: el estado de la lista va en la ayuda (al pasar el ratón)
+  const horas = d.peligro_hace == null ? null : Math.round(d.peligro_hace / 3600);
+  const estadoLista = !d.peligro_n ? 'La lista se está descargando…'
+    : `Lista con ${d.peligro_n.toLocaleString('es')} webs, actualizada ${horas === 0 ? 'hace menos de 1 hora' : `hace ${horas} h`} (se renueva cada 4 h).`;
+  interruptorPC('webs_peligrosas', 'Protección contra webs peligrosas',
+    `Antes de entrar en una web de estafa, phishing o virus, Solus te avisa. Se comprueba en tu PC: nadie sabe qué visitas. ${estadoLista}`,
+    'Solus no te avisará si entras en una web de estafa o con virus.');
+  interruptorPC('molestias', 'Quitar molestias',
+    'Quita avisos de cookies, botones y widgets de redes sociales, ventanas de boletines, avisos de notificaciones y chats. Las páginas cargan menos y son más privadas.',
+    'Las webs muestran sus avisos de cookies, widgets de redes sociales y ventanas emergentes.');
+  // Tus componentes reales nunca salen; esto decide si el PC inventado cambia o es siempre el mismo
+  interruptorPC('pc_aleatorio', 'Componentes distintos en cada web',
+    'Cada web recibe un procesador, memoria, tarjeta gráfica y disco inventados, distintos en cada web y en cada sesión: así no pueden unir lo que haces en una web con lo que haces en otra.',
+    'Todas las webs reciben el mismo PC básico y común (8 núcleos, 8 GB, gráfica Intel). Tus componentes reales siguen ocultos.');
+  interruptorPC('ruido_huella', 'Ruido en dibujo y sonido',
+    'Lo que tu PC dibuja y calcula con sonido lleva una alteración imperceptible. Si una web se ve o funciona mal, prueba a apagarlo.',
+    'Las webs pueden usar cómo dibuja y suena tu PC para reconocerte.');
+  // SmartScreen de Microsoft: APAGADO por defecto. Encenderlo pide confirmar, porque envía datos a Microsoft.
+  {
+    const b = el('button', 'interruptor' + (d.smartscreen ? ' on' : ''));
+    b.title = d.smartscreen
+      ? 'Encendido: Microsoft revisa las webs y las descargas para avisarte de estafas y virus. Para eso, las direcciones que visitas y datos de lo que descargas se envían a Microsoft.'
+      : 'Apagado: no se envía nada a Microsoft. Solus sigue avisándote de webs peligrosas con su lista, en tu PC.';
+    b.append(el('span', '', 'SmartScreen de Microsoft'), el('i'));
+    const aviso = el('div', 'aviso-smartscreen');
+    aviso.hidden = true;
+    aviso.append(
+      el('b', '', '¿Encender SmartScreen?'),
+      el('p', '', 'Microsoft revisará las webs que abres y los archivos que descargas para avisarte de estafas y virus. Para eso, Solus enviará a Microsoft las direcciones que visitas y datos de tus descargas.'),
+      el('p', '', 'Microsoft podrá saber qué webs visitas. Con él apagado, no se envía nada.'),
+    );
+    const botones = el('div', 'botones');
+    const si = el('button', 'btn peligro', 'Encender de todos modos');
+    const no = el('button', 'btn', 'Cancelar');
+    si.addEventListener('click', () => accion('smartscreen', { valor: true }));
+    no.addEventListener('click', () => { aviso.hidden = true; b.hidden = false; avisarTamano(); });
+    botones.append(no, si);
+    aviso.appendChild(botones);
+    b.addEventListener('click', () => {
+      if (d.smartscreen) { accion('smartscreen', { valor: false }); return; }
+      b.hidden = true;
+      aviso.hidden = false;
+      avisarTamano();
+    });
+    pie.append(b, aviso);
+    if (d.smartscreen !== d.smartscreen_activo) pie.appendChild(el('div', 'nota', 'SmartScreen cambiará la próxima vez que abras Solus.'));
+  }
+  // DNS cifrado (Quad9): el motor lo lee al arrancar
+  interruptorPC('dns_cifrado', 'DNS cifrado',
+    'Encendido: las direcciones de las webs que abres se piden cifradas a Quad9, una entidad sin ánimo de lucro que no guarda tu IP. Ni tu proveedor de internet ni nadie en tu red ve qué webs visitas. Si fallara, se usa el DNS normal.',
+    'Apagado: se usa el DNS de tu conexión, y tu proveedor de internet puede ver qué webs visitas.');
+  if (d.dns_cifrado !== d.dns_cifrado_activo) pie.appendChild(el('div', 'nota', 'El DNS cifrado cambiará la próxima vez que abras Solus.'));
+  p.appendChild(pie);
+  if (d.sitio && d.activo) {
+    if (d.sin_bloqueo) {
+      const linea = el('div', 'linea');
+      linea.appendChild(el('span', '', 'Volver a proteger este sitio'));
+      const b = el('button', 'btn fuerte', 'Reactivar');
+      b.addEventListener('click', () => accion('reactivar'));
+      linea.appendChild(b);
+      pie.appendChild(linea);
+    } else {
+      const linea = el('div', 'linea');
+      linea.appendChild(el('span', '', 'Desactivar el escudo en este sitio'));
+      linea.appendChild(botonesPermitir(
+        () => accion('sin_bloqueo', { siempre: false }),
+        () => accion('sin_bloqueo', { siempre: true })));
+      pie.appendChild(linea);
+    }
+    pie.appendChild(el('div', 'nota', 'Al permitir algo, la página se recarga. Nada se concede solo.'));
+  }
+  caja.appendChild(p);
+}
+
+// Qué es cada tipo de cosa que carga una página (para la explicación)
+const TIPO_RECURSO = {
+  script: 'Es un programa (script) que la página quería ejecutar.',
+  image: 'Es una imagen: un banner o un píxel invisible que avisa de que abriste la página.',
+  ping: 'Es un aviso que la página manda en segundo plano.',
+  beacon: 'Es un aviso que la página manda en segundo plano.',
+  xmlhttprequest: 'Es un envío o una petición de datos en segundo plano.',
+  fetch: 'Es un envío o una petición de datos en segundo plano.',
+  sub_frame: 'Es un recuadro de otra web metido dentro de la página.',
+  media: 'Es un video o un sonido publicitario.',
+  stylesheet: 'Es un estilo (diseño) de otra web.',
+  font: 'Es un tipo de letra de otra web.',
+};
+// Nombre que se entienda: el conocido, o "Rastreo de Google" / "Anuncio de Google", o la web tal cual
+function nombreBloqueado(b) {
+  if (b.etiqueta) return b.etiqueta;
+  if (b.dueno) return b.categoria === 'rastreo' ? `Rastreo de ${b.dueno}` : `Anuncio de ${b.dueno}`;
+  return b.dominio;
+}
+function explicacionBloqueado(b) {
+  const t = (s) => Idioma.t(s);
+  const partes = [
+    b.categoria === 'rastreo'
+      ? t('Rastreo: registra lo que haces o mide tus visitas para crear un perfil tuyo. Bloquearlo no cambia cómo se ve la página.')
+      : t('Publicidad: carga anuncios o mide si los viste. Bloquearlo quita anuncios y hace la página más ligera.'),
+  ];
+  if (TIPO_RECURSO[b.tipo]) partes.push(t(TIPO_RECURSO[b.tipo]));
+  partes.push(b.misma_web ? t('Viene de la propia web que visitas.') : (b.dueno ? t(`Es de ${b.dueno}, no de la web que visitas.`) : t('Es de otra empresa, no de la web que visitas.')));
+  if (b.necesario) partes.push(t('Ojo: suele hacer falta para que algo de la página funcione (inicios de sesión, pagos, verificaciones).'));
+  if (b.ejemplo) partes.push(t('Intentó cargar:') + '\n' + b.ejemplo);
+  return partes.join('\n\n');
+}
+
+function filaBloqueado(b) {
+  const f = el('div', 'fila');
+  const info = el('div', 'info');
+  info.appendChild(el('div', 't1', nombreBloqueado(b)));
+  info.appendChild(propio(el('div', 't2', (nombreBloqueado(b) !== b.dominio ? b.dominio + ' · ' : '') + Idioma.t(`${b.veces} ${b.veces === 1 ? 'vez' : 'veces'}`))));
+  // Al pasar el ratón: qué es exactamente (la explicación ya va traducida, el traductor no la toca)
+  info.title = explicacionBloqueado(b);
+  info.dataset.sinTraducir = '';
+  info.firstChild.dataset.sinTraducir = '';
+  info.firstChild.textContent = Idioma.t(nombreBloqueado(b));
+  f.append(info, botonesPermitir(
+    () => accion('permitir_dominio', { dominio: b.dominio, siempre: false }),
+    () => accion('permitir_dominio', { dominio: b.dominio, siempre: true })));
+  return f;
+}
+
+// ---------------------------------------------------------------------
+//  Panel de la lupa: pestañas, cerradas hace poco e historial
+// ---------------------------------------------------------------------
+function dibujarLupa(d) {
+  datosLupa = d;
+  const p = el('div', 'panel');
+  p.style.width = '420px';
+  p.style.height = '560px';
+  const buscador = el('label', 'buscador');
+  buscador.innerHTML = '<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>';
+  const input = el('input');
+  input.placeholder = 'Buscar en pestañas e historial';
+  input.spellcheck = false;
+  buscador.append(input, el('kbd', '', 'Ctrl+H'));
+  // Botón Pinboards: cambia la lista por tus tableros (y otra vez a la búsqueda)
+  const pins = el('button', 'btn-pins' + (vistaLupa === 'tableros' ? ' on' : ''));
+  pins.title = 'Tus tableros de notas e imágenes';
+  pins.innerHTML = ICONO_PIN;
+  pins.appendChild(el('span', '', 'Pinboards'));
+  pins.addEventListener('click', () => {
+    vistaLupa = vistaLupa === 'tableros' ? 'buscar' : 'tableros';
+    pins.classList.toggle('on', vistaLupa === 'tableros');
+    llenarLupa(input.value);
+  });
+  const arriba = el('div', 'lupa-arriba');
+  arriba.append(buscador, pins);
+  const lista = el('div', 'lista');
+  lista.id = 'lista-lupa';
+  lista.style.flex = '1';
+  p.append(arriba, lista);
+  input.addEventListener('focus', () => { if (vistaLupa === 'tableros') { vistaLupa = 'buscar'; pins.classList.remove('on'); llenarLupa(input.value); } });
+  caja.appendChild(p);
+  input.addEventListener('input', () => llenarLupa(input.value));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const primero = lista.querySelector('.fila.clic');
+      if (primero) primero.click();
+    }
+  });
+  llenarLupa('');
+  setTimeout(() => input.focus(), 30);
+}
+
+function coincide(item, q) {
+  if (!q) return true;
+  const t = ((item.titulo || '') + ' ' + (item.url || '')).toLowerCase();
+  return q.toLowerCase().split(/\s+/).every((w) => t.includes(w));
+}
+
+function filaPagina(item, detalle, alClic, alQuitar, extra) {
+  const f = el('div', 'fila clic');
+  f.appendChild(avatar(item.url || item.titulo || '?'));
+  const info = el('div', 'info');
+  info.appendChild(item.titulo || item.url ? propio(el('div', 't1', item.titulo || host(item.url))) : el('div', 't1', 'Nueva pestaña'));
+  info.appendChild(el('div', 't2', detalle));
+  f.appendChild(info);
+  if (extra) f.appendChild(extra);
+  if (alQuitar) {
+    const x = el('button', 'x', '✕');
+    x.title = 'Quitar';
+    x.addEventListener('click', (e) => { e.stopPropagation(); alQuitar(); });
+    f.appendChild(x);
+  }
+  f.addEventListener('click', alClic);
+  return f;
+}
+
+// ---------- Lupa > Pinboards: tus tableros ----------
+const ICONO_PIN = '<svg viewBox="0 0 16 16"><path d="M9.8 2.2l4 4-2 .8-2.6 2.6.4 3-1.2 1.2-2.6-2.6L3 14l-.8-.8 2.8-2.8L2.4 7.8l1.2-1.2 3 .4L9.2 4.4z"/></svg>';
+const ICONO_NOTA = '<svg viewBox="0 0 16 16"><path d="M3 2.5h10v8l-3 3H3z"/><path d="M10 13.5v-3h3"/></svg>';
+const ICONO_FOTO = '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/></svg>';
+const COLOR_TABLERO = { amarillo: '#ffc83c', rosa: '#ff5aa0', verde: '#46dc82', azul: '#46a0ff', morado: '#aa6eff', gris: '#9a9aa6' };
+let vistaLupa = 'buscar', borrandoTablero = null;
+
+function llenarTableros(lista) {
+  const tableros = datosLupa.tableros || [];
+  lista.appendChild(el('h2', '', 'Tus tableros'));
+  // Crear uno nuevo: escribes el nombre y Enter (se abre al momento)
+  const nuevo = el('div', 'nuevo-tablero');
+  const nombre = el('input');
+  nombre.placeholder = 'Nombre del tablero';
+  nombre.maxLength = 60;
+  const crear = el('button', 'btn fuerte', 'Crear');
+  const hacer = () => {
+    const colores = Object.keys(COLOR_TABLERO);
+    enviar('pin_crear', { nombre: nombre.value.trim() || Idioma.t('Tablero'), color: colores[tableros.length % colores.length], abrir: true });
+  };
+  crear.addEventListener('click', hacer);
+  nombre.addEventListener('keydown', (e) => { if (e.key === 'Enter') hacer(); });
+  nuevo.append(nombre, crear);
+  lista.appendChild(nuevo);
+  if (!tableros.length) {
+    lista.appendChild(el('div', 'vacio muted', 'Aún no tienes tableros. Crea uno para guardar notas e imágenes.'));
+    return;
+  }
+  for (const t of tableros) {
+    const f = el('div', 'fila clic');
+    const cuadro = el('div', 'tablero-color');
+    cuadro.style.background = COLOR_TABLERO[t.color] || COLOR_TABLERO.amarillo;
+    cuadro.innerHTML = ICONO_PIN;
+    const info = el('div', 'info');
+    info.appendChild(propio(el('div', 't1', t.nombre)));
+    const cuenta = el('div', 't2');
+    cuenta.innerHTML = `<span class="cuenta-pin">${ICONO_NOTA}${t.notas}</span><span class="cuenta-pin">${ICONO_FOTO}${t.imagenes}</span>`;
+    info.appendChild(cuenta);
+    const renombrar = el('button', 'x', '✎');
+    renombrar.title = 'Cambiar nombre';
+    renombrar.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const campo = el('input', 'renombrar');
+      campo.value = t.nombre;
+      campo.maxLength = 60;
+      info.replaceChild(campo, info.firstChild);
+      campo.focus();
+      campo.select();
+      const listo = (guardar) => { if (guardar && campo.value.trim() && campo.value.trim() !== t.nombre) enviar('pin_renombrar', { id: t.id, nombre: campo.value.trim() }); else llenarLupa(''); };
+      campo.addEventListener('click', (ev) => ev.stopPropagation());
+      campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') listo(true); if (ev.key === 'Escape') { ev.stopPropagation(); listo(false); } });
+      campo.addEventListener('blur', () => listo(true));
+    });
+    // Borrar: dos clics (el primero pide confirmación)
+    const borrar = el('button', 'x' + (borrandoTablero === t.id ? ' peligro' : ''), borrandoTablero === t.id ? '?' : '');
+    if (borrandoTablero !== t.id) borrar.innerHTML = '<svg class="papelera" viewBox="0 0 16 16"><path d="M2.8 4.2h10.4M6.2 4.2V2.8h3.6v1.4M4.2 4.2l.7 8.6c.1.8.6 1.2 1.3 1.2h3.6c.7 0 1.2-.4 1.3-1.2l.7-8.6M6.6 6.8v4.6M9.4 6.8v4.6"/></svg>';
+    borrar.title = borrandoTablero === t.id ? '¿Seguro? Clic otra vez para borrar el tablero y todo lo que tiene' : 'Borrar tablero';
+    borrar.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (borrandoTablero === t.id) { borrandoTablero = null; enviar('pin_borrar', { id: t.id }); }
+      else { borrandoTablero = t.id; llenarLupa(''); }
+    });
+    f.append(cuadro, info, renombrar, borrar);
+    f.title = 'Abrir tablero';
+    f.addEventListener('click', () => enviar('pin_abrir', { id: t.id }));
+    lista.appendChild(f);
+  }
+}
+
+function llenarLupa(q) {
+  const lista = document.getElementById('lista-lupa');
+  if (!lista || !datosLupa) return;
+  lista.innerHTML = '';
+  if (vistaLupa === 'tableros') { llenarTableros(lista); return; }
+  const d = datosLupa;
+  let hay = false;
+
+  const pestanas = d.pestanas.filter((x) => coincide(x, q));
+  if (pestanas.length) {
+    hay = true;
+    lista.appendChild(el('h2', '', 'Pestañas abiertas'));
+    for (const t of pestanas) {
+      lista.appendChild(filaPagina(t, t.url ? host(t.url) : 'Página de inicio',
+        () => accion('activar', { id: t.id }),
+        () => accion('cerrar_pestana', { id: t.id }),
+        t.activa ? el('span', 'activa-tag', 'Aquí') : null));
+    }
+  }
+
+  const cerradas = d.cerradas.filter((x) => coincide(x, q));
+  if (cerradas.length) {
+    hay = true;
+    lista.appendChild(el('h2', '', 'Cerradas hace poco'));
+    for (const c of cerradas.slice(0, 8)) {
+      lista.appendChild(filaPagina(c, host(c.url), () => accion('reabrir', { i: c.i })));
+    }
+  }
+
+  const historial = d.historial.filter((x) => coincide(x, q));
+  if (historial.length) {
+    hay = true;
+    lista.appendChild(el('h2', '', 'Historial'));
+    for (const h of historial.slice(0, q ? 200 : 60)) {
+      lista.appendChild(filaPagina(h, `${host(h.url)} · ${hace(d.ahora - h.visto)}`,
+        () => accion('abrir', { url: h.url }),
+        () => accion('borrar_historial', { url: h.url })));
+    }
+    if (!q) {
+      const vaciar = el('button', 'enlace', confirmarVaciado ? '¿Seguro? Haz clic otra vez para borrarlo todo' : 'Borrar todo el historial');
+      vaciar.style.margin = '10px 8px 4px';
+      vaciar.addEventListener('click', () => {
+        if (confirmarVaciado) { confirmarVaciado = false; accion('vaciar_historial'); }
+        else { confirmarVaciado = true; llenarLupa(q); }
+      });
+      lista.appendChild(vaciar);
+    }
+  }
+
+  if (!hay) lista.appendChild(el('div', 'vacio muted', q ? 'No encontré nada con eso.' : 'Todavía no hay nada por aquí.'));
+}
+
+// ---------------------------------------------------------------------
+//  Cuentas
+// ---------------------------------------------------------------------
+// Servicios de cada tipo de cuenta. Puedes agregar o quitar aquí (sin compilar).
+// Para cada servicio: [nombre, dirección, iconos a probar en orden].
+// Al visitar un servicio, Solus aprende su icono real y lo usa en primer lugar.
+const PROVEEDORES = {
+  google: {
+    nombre: 'Google',
+    logo: 'https://www.google.com/favicon.ico',
+    login: 'https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmyaccount.google.com%2F',
+    servicios: [
+      // Los principales (lo primero que ves)
+      ['Gmail', 'https://mail.google.com/', ['https://www.gstatic.com/images/branding/product/2x/gmail_2020q4_48dp.png', 'https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico']],
+      ['Drive', 'https://drive.google.com/', ['https://www.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png']],
+      ['YouTube', 'https://www.youtube.com/', ['https://www.youtube.com/favicon.ico']],
+      ['Calendario', 'https://calendar.google.com/', ['https://www.gstatic.com/images/branding/product/2x/calendar_2020q4_48dp.png']],
+      ['Fotos', 'https://photos.google.com/', ['https://photos.google.com/favicon.ico']],
+      ['Documentos', 'https://docs.google.com/document/', ['https://www.gstatic.com/images/branding/product/2x/docs_2020q4_48dp.png', 'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico']],
+      ['Maps', 'https://www.google.com/maps', ['https://www.google.com/images/branding/product/ico/maps15_bnuw3a_32dp.ico']],
+      ['Gemini', 'https://gemini.google.com/', ['https://www.gstatic.com/lamda/images/gemini_favicon_f069958c85030456e93de685481c559f160ea06b.png']],
+      // El resto (bajando con la barrita)
+      ['Cuenta', 'https://myaccount.google.com/', []],
+      ['Búsqueda', 'https://www.google.com/', ['https://www.google.com/favicon.ico']],
+      ['Noticias', 'https://news.google.com/', []],
+      ['Meet', 'https://meet.google.com/', ['https://www.gstatic.com/images/branding/product/2x/meet_2020q4_48dp.png']],
+      ['Traductor', 'https://translate.google.com/', []],
+      ['Vids', 'https://vids.google.com/', []],
+      ['Hojas de cálculo', 'https://docs.google.com/spreadsheets/', ['https://www.gstatic.com/images/branding/product/2x/sheets_2020q4_48dp.png']],
+      ['Presentaciones', 'https://docs.google.com/presentation/', ['https://www.gstatic.com/images/branding/product/2x/slides_2020q4_48dp.png']],
+      ['Formularios', 'https://docs.google.com/forms/', ['https://www.gstatic.com/images/branding/product/2x/forms_2020q4_48dp.png']],
+      ['Keep', 'https://keep.google.com/', ['https://www.gstatic.com/images/branding/product/2x/keep_2020q4_48dp.png']],
+      ['Tasks', 'https://tasks.google.com/', ['https://www.gstatic.com/images/branding/product/2x/tasks_2021_48dp.png']],
+      ['Contactos', 'https://contacts.google.com/', ['https://www.gstatic.com/images/branding/product/2x/contacts_2022_48dp.png']],
+      ['Chat', 'https://chat.google.com/', ['https://www.gstatic.com/images/branding/product/2x/chat_2020q4_48dp.png']],
+      ['Classroom', 'https://classroom.google.com/', []],
+      ['NotebookLM', 'https://notebooklm.google.com/', []],
+      ['YouTube Music', 'https://music.youtube.com/', []],
+      ['Play', 'https://play.google.com/', []],
+      ['Libros', 'https://books.google.com/', []],
+      ['Google One', 'https://one.google.com/', []],
+      ['Wallet', 'https://wallet.google.com/', []],
+      ['Shopping', 'https://shopping.google.com/', []],
+      ['Viajes', 'https://www.google.com/travel/', []],
+      ['Finance', 'https://www.google.com/finance/', []],
+      ['Guardado', 'https://www.google.com/save', []],
+      ['Earth', 'https://earth.google.com/', []],
+      ['Arte y cultura', 'https://artsandculture.google.com/', []],
+      ['Contraseñas', 'https://passwords.google.com/', []],
+      ['Mi centro de anuncios', 'https://myadcenter.google.com/', []],
+      ['Blogger', 'https://www.blogger.com/', []],
+      ['Google Ads', 'https://ads.google.com/', []],
+      ['Merchant Center', 'https://merchants.google.com/', []],
+      ['Analytics', 'https://analytics.google.com/', []],
+    ],
+  },
+  microsoft: {
+    nombre: 'Microsoft',
+    logo: 'https://www.microsoft.com/favicon.ico',
+    login: 'https://login.live.com/',
+    servicios: [
+      ['Outlook', 'https://outlook.live.com/mail/', ['https://res.cdn.office.net/assets/mail/pwa/v1/pngs/apple-touch-icon.png', 'https://outlook.live.com/owa/favicon.ico']],
+      ['OneDrive', 'https://onedrive.live.com/', ['https://onedrive.live.com/favicon.ico']],
+      ['Microsoft 365', 'https://www.microsoft365.com/', ['https://www.office.com/favicon.ico']],
+      ['Teams', 'https://teams.live.com/', ['https://teams.live.com/favicon.ico']],
+      ['Xbox', 'https://www.xbox.com/', ['https://www.xbox.com/favicon.ico']],
+      ['Tu cuenta', 'https://account.microsoft.com/', ['https://account.microsoft.com/favicon.ico']],
+      ['Calendario', 'https://outlook.live.com/calendar/', []],
+      ['To Do', 'https://to-do.live.com/', []],
+      ['OneNote', 'https://www.onenote.com/', []],
+      ['Copilot', 'https://copilot.microsoft.com/', []],
+      ['Bing', 'https://www.bing.com/', []],
+      ['Designer', 'https://designer.microsoft.com/', []],
+      ['Family', 'https://family.microsoft.com/', []],
+    ],
+  },
+};
+
+const nombreCuenta = (c) => c.nombre || c.correo || 'Iniciando sesión…';
+
+function fotoCuenta(c, clase) {
+  if (c && !c.correo && PROVEEDORES[c.proveedor]) {
+    // Todavía no inició sesión: mostramos el logo de Google o Microsoft
+    const logo = el('img', clase);
+    logo.src = PROVEEDORES[c.proveedor].logo;
+    logo.style.background = '#fff';
+    logo.style.padding = clase === 'grande' ? '9px' : '5px'; // (en % se mediría con el ancho del panel)
+    logo.style.boxSizing = 'border-box';
+    logo.style.objectFit = 'contain';
+    return logo;
+  }
+  if (c && c.foto) {
+    const img = el('img', clase);
+    img.src = c.foto;
+    return img;
+  }
+  const nombre = c ? nombreCuenta(c) : '?';
+  const d = el('div', clase, nombre.charAt(0).toUpperCase());
+  d.style.background = c ? `hsl(${[...nombre].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 0)}, 55%, 40%)` : '#3a3a44';
+  d.style.color = '#fff';
+  return d;
+}
+
+// Icono de cada servicio: el aprendido al visitarlo, luego los conocidos, y si nada carga, una letra
+function iconoServicio(nombre, url, candidatos, aprendidos) {
+  const u = new URL(url);
+  const host = u.hostname;
+  const clave = ['www.google.com', 'docs.google.com'].includes(host) ? `${host}/${u.pathname.split('/')[1] || ''}` : host;
+  const aprendido = aprendidos && aprendidos[clave];
+  const oficial = candidatos && candidatos[0] && candidatos[0].includes('gstatic.com/images/branding') ? [candidatos[0]] : [];
+  const lista = [...oficial, ...(aprendido ? [aprendido] : []), ...(candidatos || []),
+    `https://icons.duckduckgo.com/ip3/${host}.ico`, `${u.origin}/favicon.ico`];
+  const img = el('img');
+  img.alt = '';
+  let i = 0;
+  const siguiente = () => {
+    if (i < lista.length) { img.src = lista[i++]; return; }
+    const l = el('div', 'letra', nombre.charAt(0));
+    l.style.background = `hsl(${[...nombre].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 0)}, 50%, 38%)`;
+    img.replaceWith(l);
+  };
+  img.onerror = siguiente;
+  siguiente();
+  return img;
+}
+
+// Logo recortado de una "hoja de logos" (una imagen grande con todos los logos juntos)
+function iconoDeHoja(h) {
+  const lado = 30;
+  const escala = lado / Math.max(h.w || lado, 1);
+  const px = (v) => (v || '').split(' ').map((x) => x.endsWith('px') ? `${parseFloat(x) * escala}px` : x).join(' ');
+  const d = el('div');
+  d.style.cssText = `width:${lado}px;height:${lado}px;background-image:url("${h.sprite}");` +
+    `background-position:${px(h.pos)};background-size:${h.tam && h.tam !== 'auto' ? px(h.tam) : 'auto'};background-repeat:no-repeat;`;
+  return d;
+}
+
+// Botón con una flechita (derecha o izquierda) que le pide a Solus otra vista del mismo panel
+function flecha(lado, titulo, que) {
+  const b = el('button', 'flecha');
+  b.title = titulo;
+  b.innerHTML = lado === 'derecha'
+    ? '<svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>'
+    : '<svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg>';
+  b.addEventListener('click', (e) => { e.stopPropagation(); accion(que); });
+  return b;
+}
+
+function dibujarServicios(d) {
+  if (d.privada) {
+    caja.appendChild(el('div', 'vacio muted', 'Las cuentas no se usan en las ventanas privadas.'));
+    return;
+  }
+  const c = d.cuenta || (PROVEEDORES[d.proveedor] ? { proveedor: d.proveedor, nombre: '', correo: '', foto: '' } : null);
+  if (!c) return dibujarElegir(d);
+  const prov = PROVEEDORES[c.proveedor] || { nombre: c.proveedor, servicios: [] };
+  const p = el('div', 'panel');
+  p.style.width = '320px';
+  const perfil = el('div', 'perfil');
+  perfil.appendChild(fotoCuenta(c, 'grande'));
+  const info = el('div', 'info');
+  info.appendChild(el('div', 'nombre', c.correo ? nombreCuenta(c) : 'Sin sesión iniciada'));
+  info.appendChild(el('div', 'muted', c.correo && c.correo !== c.nombre ? `${c.correo} · ${prov.nombre}` : prov.nombre));
+  perfil.appendChild(info);
+  perfil.appendChild(flecha('derecha', `Tus cuentas de ${prov.nombre}`, 'ver_cuentas'));
+  p.appendChild(perfil);
+  if (!c.correo) {
+    // Todavía no has iniciado sesión con este tipo de cuenta
+    const iniciar = el('button', 'btn fuerte grande-btn', `Iniciar sesión con ${prov.nombre}`);
+    iniciar.style.margin = '4px 16px 6px';
+    iniciar.addEventListener('click', () => accion('iniciar_sesion', { proveedor: c.proveedor, url: prov.login }));
+    p.appendChild(iniciar);
+  }
+  const rejilla = el('div', 'rejilla');
+  // Si Solus ya leyó el menú de apps oficial de Google, usamos esa lista (con sus logos actuales)
+  let servicios = prov.servicios;
+  if (c.proveedor === 'google' && Array.isArray(d.catalogo_google) && d.catalogo_google.length) {
+    servicios = d.catalogo_google.map((a) => [a.nombre, a.url, a.icono ? [a.icono] : [], a.sprite ? a : null]);
+  }
+  for (const [nombre, url, candidatos, hoja] of servicios) {
+    const sv = el('div', 'servicio');
+    sv.title = `Abrir ${nombre} con ${nombreCuenta(c)}`;
+    // El servicio "Cuenta" usa como icono tu foto. La lista de apps se lee una sola vez y se comparte
+    // entre cuentas, así que aquí ponemos siempre la foto de la cuenta ACTIVA (no la que quedó guardada).
+    const esCuenta = /^https:\/\/(myaccount\.google\.com|account\.microsoft\.com)(\/|$)/.test(url);
+    if (esCuenta && c.foto) {
+      const foto = el('img');
+      foto.alt = '';
+      foto.src = c.foto;
+      foto.style.borderRadius = '50%';
+      foto.style.objectFit = 'cover';
+      sv.appendChild(foto);
+    } else if (esCuenta) {
+      // Sin sesión: el logo normal del servicio, nunca la foto que quedó guardada de otra cuenta
+      sv.appendChild(iconoServicio(nombre, url, [], d.iconos));
+    } else {
+      sv.appendChild(hoja ? iconoDeHoja(hoja) : iconoServicio(nombre, url, candidatos, d.iconos));
+    }
+    sv.appendChild(el('span', '', nombre));
+    sv.addEventListener('click', () => accion('abrir_servicio', { url }));
+    rejilla.appendChild(sv);
+  }
+  p.appendChild(rejilla);
+  if (c.correo) {
+    const pie = el('div', 'pie');
+    const agregar = el('button', 'enlace', `+ Iniciar sesión con otra cuenta de ${prov.nombre}`);
+    agregar.style.textDecoration = 'none';
+    agregar.addEventListener('click', () => accion('iniciar_sesion', { proveedor: c.proveedor, url: prov.login }));
+    pie.appendChild(agregar);
+    p.appendChild(pie);
+  } else if (d.separadas !== undefined) {
+    // Sin sesión todavía: el interruptor de espacios también tiene que estar a mano
+    const pie = el('div', 'pie');
+    interruptorSeparadas(d, pie);
+    p.appendChild(pie);
+  }
+  caja.appendChild(p);
+}
+
+// Interruptor "Cada cuenta en un espacio aparte" (con su aviso). Está en la lista de cuentas y,
+// cuando aún no tienes ninguna, en la pantalla de iniciar sesión (si no, no se podía apagar).
+function interruptorSeparadas(d, contenedor) {
+  const sep = el('button', 'interruptor' + (d.separadas ? ' on' : ''));
+  sep.title = d.separadas
+    ? 'Cada cuenta vive en su propio espacio aislado. Más separación, pero las webs de Google tardan más en abrir y no ven tus otras cuentas.'
+    : 'Todas tus cuentas comparten un solo espacio, como en cualquier navegador. Al cambiar esto, la lista de cuentas empieza de cero.';
+  sep.append(el('span', '', 'Cada cuenta en un espacio aparte'), el('i'));
+  // Antes de cambiar, un aviso: la lista de cuentas empieza de cero en el otro modo
+  const aviso = el('div', 'aviso-smartscreen');
+  aviso.hidden = true;
+  aviso.append(
+    el('b', '', d.separadas ? '¿Volver a un solo espacio?' : '¿Separar cada cuenta?'),
+    el('p', '', d.separadas
+      ? 'Tus cuentas volverán a compartir un solo espacio. Las sesiones de Google que tenías antes de separarlas vuelven solas; las de los espacios aparte se pierden.'
+      : 'Cada cuenta tendrá su propio espacio aislado, que empieza vacío: tendrás que volver a iniciar sesión en cada una. Tus sesiones actuales no se borran: vuelven si desactivas esta opción.'),
+  );
+  const botones = el('div', 'botones');
+  const no = el('button', 'btn', 'Cancelar');
+  const si = el('button', 'btn fuerte', 'Cambiar');
+  no.addEventListener('click', () => { aviso.hidden = true; avisarTamano(); });
+  si.addEventListener('click', () => accion('cuentas_separadas', { valor: !d.separadas }));
+  botones.append(no, si);
+  aviso.appendChild(botones);
+  sep.addEventListener('click', () => { aviso.hidden = false; avisarTamano(); });
+  contenedor.append(sep, aviso);
+}
+
+// Todavía no hay cuentas: elegir con quién iniciar sesión (en su página oficial)
+function dibujarElegir(d = {}) {
+  const f = el('div', 'formulario');
+  f.appendChild(el('h1', '', 'Iniciar sesión'));
+  for (const [clave, pv] of Object.entries(PROVEEDORES)) {
+    const b = el('button', 'btn grande-btn');
+    const ico = el('img');
+    ico.src = clave === 'google' ? 'https://www.google.com/favicon.ico' : 'https://www.microsoft.com/favicon.ico';
+    ico.onerror = () => ico.remove();
+    b.append(ico, el('span', '', `Iniciar sesión con ${pv.nombre}`));
+    b.addEventListener('click', () => accion('iniciar_sesion', { proveedor: clave, url: pv.login }));
+    f.appendChild(b);
+  }
+  f.appendChild(el('div', 'nota', 'Se abrirá la página oficial para iniciar sesión. Tu nombre y tu foto aparecerán solos al entrar. Cada cuenta vive en su propio espacio separado.'));
+  if (!d.privada && d.separadas !== undefined) interruptorSeparadas(d, f);
+  caja.appendChild(f);
+}
+
+// ---------------------------------------------------------------------
+//  Descargas
+// ---------------------------------------------------------------------
+const SVG_D = {
+  pausar: '<svg viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>',
+  reanudar: '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.5 8z"/></svg>',
+  cancelar: '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  carpeta: '<svg viewBox="0 0 16 16"><path d="M2 4.6A1.6 1.6 0 0 1 3.6 3h2.9l1.6 1.6h4.3A1.6 1.6 0 0 1 14 6.2v5.2a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 11.4z"/></svg>',
+  reintentar: '<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5"/></svg>',
+};
+
+function tamano(b) {
+  if (!(b > 0)) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB'];
+  let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return `${b >= 100 || i === 0 ? Math.round(b) : b.toFixed(1)} ${u[i]}`;
+}
+function duracion(s) {
+  if (!isFinite(s) || s <= 0) return '';
+  if (s < 60) return `${Math.ceil(s)} s`;
+  if (s < 3600) return `${Math.round(s / 60)} min`;
+  return `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
+}
+
+function dibujarDescargas(d) {
+  const p = el('div', 'panel');
+  p.style.width = '380px';
+  const cab = el('div', 'cabecera');
+  cab.appendChild(el('h1', '', 'Descargas'));
+  // Preguntar en cada descarga (encendido) o guardar sola en la carpeta (apagado). El detalle, al pasar el ratón
+  const preguntar = el('button', 'interruptor' + (d.preguntar ? ' on' : ''));
+  preguntar.style.marginLeft = 'auto';
+  preguntar.title = d.preguntar
+    ? 'Preguntar dónde guardar cada descarga: encendido.\nEn cada descarga, Solus te pregunta dónde guardarla.'
+    : 'Preguntar dónde guardar cada descarga: apagado.\nLas descargas se guardan solas en tu carpeta, sin preguntar.';
+  preguntar.append(el('span', '', 'Preguntar'), el('i'));
+  preguntar.addEventListener('click', () => accion('descargas_preguntar', { valor: !d.preguntar }));
+  cab.appendChild(preguntar);
+  p.appendChild(cab);
+  const lista = el('div', 'lista');
+  lista.id = 'lista-descargas';
+  lista.style.maxHeight = '420px';
+  p.appendChild(lista);
+  const pie = el('div', 'pie');
+  // Dónde se guardan
+  const linea = el('div', 'linea');
+  const abrir = el('button', 'btn', 'Abrir carpeta');
+  abrir.title = `Abrir la carpeta de tus descargas:\n${d.carpeta || 'Descargas'}`;
+  abrir.addEventListener('click', () => accion('carpeta_descargas'));
+  const cambiarC = el('button', 'btn', 'Cambiar carpeta…');
+  cambiarC.title = `Ahora se guardan en:\n${d.carpeta || 'Descargas'}\n\nClic para elegir otra carpeta.`;
+  cambiarC.addEventListener('click', () => accion('descargas_elegir_carpeta'));
+  const limpiar = el('button', 'enlace', 'Limpiar lista');
+  limpiar.id = 'limpiar-descargas';
+  limpiar.style.textDecoration = 'none';
+  limpiar.addEventListener('click', () => accion('descargas_limpiar'));
+  linea.append(abrir, cambiarC, el('span'), limpiar);
+  pie.appendChild(linea);
+  p.appendChild(pie);
+  caja.appendChild(p);
+  llenarDescargas(d.lista || []);
+}
+
+function llenarDescargas(lista) {
+  const caja_ = document.getElementById('lista-descargas');
+  if (!caja_) return;
+  const alto = caja_.scrollTop;
+  caja_.innerHTML = '';
+  if (!lista.length) caja_.appendChild(el('div', 'vacio muted', 'Aún no has descargado nada en esta sesión.'));
+  for (const x of lista) caja_.appendChild(filaDescarga(x));
+  const limpiar = document.getElementById('limpiar-descargas');
+  if (limpiar) limpiar.hidden = !lista.some((x) => x.estado !== 'en_curso' && x.estado !== 'pausada');
+  caja_.scrollTop = alto;
+  // Solo se vuelve a medir el panel si cambió cuántas hay (el progreso no cambia su tamaño)
+  if (caja_.dataset.filas !== String(lista.length)) {
+    caja_.dataset.filas = String(lista.length);
+    avisarTamano();
+  }
+}
+
+function filaDescarga(x) {
+  const activa = x.estado === 'en_curso' || x.estado === 'pausada';
+  const apagada = x.estado === 'cancelada' || x.estado === 'fallida';
+  const f = el('div', 'descarga' + (x.estado === 'completa' ? ' clic' : '') + (apagada ? ' apagada' : '') + (x.estado === 'pausada' ? ' pausa' : ''));
+  const ext = (x.nombre.includes('.') ? x.nombre.split('.').pop() : '').slice(0, 4).toUpperCase() || 'ARCH';
+  f.appendChild(el('div', 'tipo-archivo', ext));
+  const info = el('div', 'info');
+  info.appendChild(propio(el('div', 't1', x.nombre)));
+  let texto = '';
+  if (x.estado === 'en_curso') {
+    const quedan = x.total > 0 && x.velocidad > 0 ? duracion((x.total - x.recibido) / x.velocidad) : '';
+    texto = x.total > 0 ? `${tamano(x.recibido)} de ${tamano(x.total)}` : tamano(x.recibido);
+    if (x.velocidad > 0) texto += ` · ${tamano(x.velocidad)}/s`;
+    if (quedan) texto += ` · quedan ${quedan}`;
+  } else if (x.estado === 'pausada') {
+    texto = `En pausa · ${tamano(x.recibido)}${x.total > 0 ? ` de ${tamano(x.total)}` : ''}`;
+  } else if (x.estado === 'completa') {
+    texto = `${tamano(x.total || x.recibido)} · ${host(x.url)}`;
+  } else {
+    texto = x.motivo || 'No se pudo descargar';
+  }
+  info.appendChild(el('div', 't2' + (apagada ? ' mal' : ''), texto));
+  if (activa) {
+    const barra = el('div', 'barra-prog' + (x.total > 0 ? '' : ' sin-total'));
+    const i = el('i');
+    if (x.total > 0) i.style.width = `${Math.min(100, (x.recibido / x.total) * 100)}%`;
+    barra.appendChild(i);
+    info.appendChild(barra);
+  }
+  f.appendChild(info);
+  const botones = el('div', 'botones');
+  const boton = (que, titulo, hacer) => {
+    const b = el('button');
+    b.title = titulo;
+    b.innerHTML = SVG_D[que];
+    b.addEventListener('click', (e) => { e.stopPropagation(); hacer(); });
+    botones.appendChild(b);
+  };
+  if (x.estado === 'en_curso') boton('pausar', 'Pausar', () => accion('descarga_pausar', { id: x.id }));
+  if (x.estado === 'pausada') boton('reanudar', 'Reanudar', () => accion('descarga_reanudar', { id: x.id }));
+  if (x.estado === 'fallida' && x.reanudable) boton('reintentar', 'Reintentar desde donde se quedó', () => accion('descarga_reanudar', { id: x.id }));
+  if (x.estado === 'completa') boton('carpeta', 'Mostrar en su carpeta', () => accion('descarga_carpeta', { id: x.id }));
+  if (activa) boton('cancelar', 'Cancelar la descarga', () => accion('descarga_cancelar', { id: x.id }));
+  else boton('cancelar', 'Quitar de la lista (el archivo no se borra)', () => accion('descarga_quitar', { id: x.id }));
+  f.appendChild(botones);
+  if (x.estado === 'completa') {
+    f.title = `Abrir ${x.nombre}`;
+    f.addEventListener('click', () => accion('descarga_abrir', { id: x.id }));
+  }
+  return f;
+}
+
+// ---------------------------------------------------------------------
+//  Marcadores
+// ---------------------------------------------------------------------
+let marcadoresDatos = null, scrollMarcadores = 0, buscarMarcadores = '', arrastrado = null;
+const SVG_CARPETA = '<svg viewBox="0 0 16 16"><path d="M2 4.6A1.6 1.6 0 0 1 3.6 3h2.9l1.6 1.6h4.3A1.6 1.6 0 0 1 14 6.2v5.2a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 11.4z"/></svg>';
+const SVG_CARPETA_NUEVA = '<svg viewBox="0 0 16 16"><path d="M2 4.6A1.6 1.6 0 0 1 3.6 3h2.9l1.6 1.6h4.3A1.6 1.6 0 0 1 14 6.2v5.2a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 11.4z"/><path d="M8 6.8v3.6M6.2 8.6h3.6"/></svg>';
+const SVG_MAS = '<svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".9"/><circle cx="8" cy="8" r=".9"/><circle cx="12.5" cy="8" r=".9"/></svg>';
+
+// Menú del clic derecho dentro del panel
+function cerrarContextual() { document.querySelectorAll('.contextual').forEach((x) => x.remove()); }
+document.addEventListener('click', cerrarContextual);
+window.addEventListener('blur', cerrarContextual);
+function menuContextual(x, y, opciones) {
+  cerrarContextual();
+  const m = el('div', 'contextual');
+  for (const o of opciones) {
+    const b = el('button', o.peligro ? 'peligro' : '', o.texto);
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); cerrarContextual(); o.hacer(); });
+    m.appendChild(b);
+  }
+  m.style.left = `${x}px`;
+  m.style.top = `${y}px`;
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect();
+  if (r.right > innerWidth - 4) m.style.left = `${Math.max(4, innerWidth - r.width - 4)}px`;
+  if (r.bottom > innerHeight - 4) m.style.top = `${Math.max(4, innerHeight - r.height - 4)}px`;
+}
+
+function contarEnlaces(c) {
+  return (c.hijos || []).reduce((n, x) => n + (x.tipo === 'carpeta' ? contarEnlaces(x) : 1), 0);
+}
+function padreDe(id, n = marcadoresDatos.raiz) {
+  for (const c of n.hijos || []) {
+    if (c.id === id) return n.id;
+    if (c.tipo === 'carpeta') { const p = padreDe(id, c); if (p != null) return p; }
+  }
+  return null;
+}
+
+function dibujarMarcadores(d) {
+  marcadoresDatos = d;
+  const p = el('div', 'panel');
+  p.style.width = '360px';
+  p.style.height = '520px';
+  const arriba = el('div', 'marc-arriba');
+  const buscador = el('label', 'buscador');
+  buscador.innerHTML = '<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>';
+  const input = el('input');
+  input.placeholder = 'Buscar marcadores';
+  input.spellcheck = false;
+  input.value = buscarMarcadores;
+  buscador.appendChild(input);
+  const nueva = el('button', 'marc-boton');
+  nueva.title = 'Nueva carpeta';
+  nueva.innerHTML = SVG_CARPETA_NUEVA;
+  nueva.addEventListener('click', () => accion('marcador_carpeta_nueva', { padre: 0, nombre: 'Nueva carpeta' }));
+  const mas = el('button', 'marc-boton');
+  mas.title = 'Importar o exportar';
+  mas.innerHTML = SVG_MAS;
+  mas.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const r = mas.getBoundingClientRect();
+    const opciones = [{ texto: 'Exportar a un archivo…', hacer: () => accion('marcadores_exportar') }];
+    if (d.hay_opera) opciones.unshift({ texto: 'Importar de Opera GX', hacer: () => accion('marcadores_importar') });
+    menuContextual(r.right - 190, r.bottom + 4, opciones);
+  });
+  arriba.append(buscador, nueva, mas);
+  const lista = el('div', 'lista arbol');
+  lista.id = 'arbol-marcadores';
+  lista.style.flex = '1';
+  // Soltar en el hueco de abajo: al final, fuera de las carpetas
+  lista.addEventListener('dragover', (e) => { if (arrastrado != null && e.target === lista) e.preventDefault(); });
+  lista.addEventListener('drop', (e) => {
+    if (arrastrado == null || e.target !== lista) return;
+    e.preventDefault();
+    accion('marcador_mover', { id: arrastrado, destino: 0 });
+  });
+  p.append(arriba, lista);
+  caja.appendChild(p);
+  input.addEventListener('input', () => { buscarMarcadores = input.value; llenarMarcadores(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { const f = lista.querySelector('.nodo.marcador'); if (f) f.click(); }
+  });
+  llenarMarcadores();
+  lista.scrollTop = scrollMarcadores;
+  lista.addEventListener('scroll', () => { scrollMarcadores = lista.scrollTop; });
+  const editar = d.editar != null ? lista.querySelector(`[data-id="${d.editar}"]`) : null;
+  if (editar) renombrarEnSitio(editar, d.editar);
+  else setTimeout(() => input.focus(), 30);
+}
+
+function llenarMarcadores() {
+  const lista = document.getElementById('arbol-marcadores');
+  if (!lista || !marcadoresDatos) return;
+  lista.innerHTML = '';
+  const d = marcadoresDatos;
+  const q = buscarMarcadores.trim();
+  if (q) {
+    // Buscando: todos los que coinciden, con la carpeta donde están
+    const hallados = [];
+    const recorrer = (n, ruta) => {
+      for (const c of n.hijos || []) {
+        if (c.tipo === 'carpeta') recorrer(c, ruta ? `${ruta} › ${c.nombre}` : c.nombre);
+        else if (coincide({ titulo: c.nombre, url: c.url }, q)) hallados.push([c, ruta]);
+      }
+    };
+    recorrer(d.raiz, '');
+    for (const [c, ruta] of hallados.slice(0, 300)) lista.appendChild(filaEnlace(c, 0, ruta || host(c.url)));
+    if (!hallados.length) lista.appendChild(el('div', 'vacio muted', 'No encontré ningún marcador con eso.'));
+    return;
+  }
+  const abiertas = new Set(d.abiertas || []);
+  const pintar = (n, prof) => {
+    for (const c of n.hijos || []) {
+      if (c.tipo === 'carpeta') {
+        const abierta = abiertas.has(c.id);
+        lista.appendChild(filaCarpeta(c, prof, abierta));
+        if (abierta) pintar(c, prof + 1);
+      } else {
+        lista.appendChild(filaEnlace(c, prof));
+      }
+    }
+  };
+  pintar(d.raiz, 0);
+  if (!(d.raiz.hijos || []).length) {
+    lista.appendChild(el('div', 'vacio muted', 'Aún no tienes marcadores. Guarda páginas con la estrella de la barra.'));
+  }
+}
+
+function alternarCarpeta(id) {
+  const abiertas = new Set(marcadoresDatos.abiertas || []);
+  const abrir = !abiertas.has(id);
+  if (abrir) abiertas.add(id); else abiertas.delete(id);
+  marcadoresDatos.abiertas = [...abiertas];
+  accion('marcador_abierta', { id, abierta: abrir });
+  llenarMarcadores();
+}
+
+function filaCarpeta(c, prof, abierta) {
+  const f = el('div', 'nodo carpeta');
+  f.dataset.id = c.id;
+  f.style.paddingLeft = `${6 + prof * 16}px`;
+  const icono = el('span', 'icono-carpeta');
+  icono.innerHTML = SVG_CARPETA;
+  f.append(el('span', 'flechita', abierta ? '▾' : '▸'), icono, propio(el('span', 'nombre', c.nombre)), el('span', 'cuenta', String(contarEnlaces(c))));
+  f.addEventListener('click', () => alternarCarpeta(c.id));
+  f.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const n = contarEnlaces(c);
+    menuContextual(e.clientX, e.clientY, [
+      { texto: 'Nueva carpeta dentro', hacer: () => accion('marcador_carpeta_nueva', { padre: c.id, nombre: 'Nueva carpeta' }) },
+      { texto: 'Cambiar nombre', hacer: () => renombrarEnSitio(f, c.id) },
+      { texto: 'Eliminar carpeta', peligro: true, hacer: () => {
+        if (!n) return accion('marcador_quitar', { id: c.id, desde_arbol: true });
+        // Con cosas dentro: se pide confirmar
+        menuContextual(e.clientX, e.clientY, [
+          { texto: `Sí, eliminarla con ${n} ${n === 1 ? 'marcador' : 'marcadores'}`, peligro: true, hacer: () => accion('marcador_quitar', { id: c.id, desde_arbol: true }) },
+          { texto: 'Cancelar', hacer: () => {} },
+        ]);
+      } },
+    ]);
+  });
+  arrastrable(f, c);
+  return f;
+}
+
+// El icono de la web (guardado en tu PC por Solus); si no lo hay, la letra de color
+// ---------------------------------------------------------------------
+//  Acceso rápido (botón ⚡ junto a la lupa): tus páginas a un movimiento de ratón
+// ---------------------------------------------------------------------
+function dibujarRapidos(d) {
+  const p = el('div', 'panel rapidos');
+  p.style.width = '280px';
+  p.addEventListener('mouseenter', () => enviar('rapidos_dentro'));
+  p.addEventListener('mouseleave', () => enviar('rapidos_fuera'));
+  const lista = el('div', 'lista');
+  lista.style.padding = '8px';
+  const paginas = d.lista || [];
+  if (!paginas.length) lista.appendChild(el('div', 'vacio muted', 'Aún no tienes páginas rápidas. Abre una web y pulsa «Añadir esta página».'));
+  paginas.forEach((r, i) => {
+    const f = el('div', 'fila clic');
+    f.appendChild(iconoWeb(r.url));
+    const info = el('div', 'info');
+    info.appendChild(propio(el('div', 't1', r.nombre || host(r.url))));
+    info.appendChild(propio(el('div', 't2', host(r.url))));
+    f.appendChild(info);
+    if (i < 9) f.appendChild(el('kbd', 'atajo-rapido', 'Alt+' + (i + 1)));
+    const x = el('button', 'x', '✕');
+    x.title = 'Quitar de acceso rápido';
+    x.addEventListener('click', (e) => { e.stopPropagation(); enviar('rapido_quitar', { i }); });
+    f.appendChild(x);
+    f.addEventListener('click', () => enviar('rapido_abrir', { i }));
+    lista.appendChild(f);
+  });
+  p.appendChild(lista);
+  if (d.actual && d.actual.url) {
+    const pie = el('div', 'pie');
+    const ya = paginas.some((r) => r.url === d.actual.url);
+    const b = el('button', 'enlace', ya ? 'Esta página ya está en tu acceso rápido' : '+ Añadir esta página');
+    b.style.textDecoration = 'none';
+    if (ya) b.disabled = true; else b.addEventListener('click', () => enviar('rapido_anadir'));
+    pie.appendChild(b);
+    p.appendChild(pie);
+  }
+  caja.appendChild(p);
+}
+
+function iconoWeb(url) {
+  let web = '';
+  try { web = new URL(url).hostname.toLowerCase(); } catch {}
+  const img = el('img', 'favicon');
+  img.alt = '';
+  img.draggable = false;
+  img.onerror = () => img.replaceWith(avatar(url));
+  img.src = `/iconos/${web}`;
+  return img;
+}
+
+function filaEnlace(c, prof, detalle) {
+  const f = el('div', 'nodo marcador');
+  f.dataset.id = c.id;
+  f.style.paddingLeft = `${22 + prof * 16}px`;
+  f.title = `${c.nombre}\n${c.url}\n(Clic central o Ctrl+clic: en una pestaña nueva)`;
+  f.append(iconoWeb(c.url), propio(el('span', 'nombre', c.nombre)), el('span', 'sitio', detalle || host(c.url)));
+  // Clic: en la pestaña que ves. Clic central o Ctrl+clic: en una pestaña nueva
+  f.addEventListener('click', (e) => accion('marcador_abrir', { url: c.url, nueva: e.ctrlKey }));
+  f.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+  f.addEventListener('auxclick', (e) => { if (e.button === 1) accion('marcador_abrir', { url: c.url, nueva: true }); });
+  f.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    menuContextual(e.clientX, e.clientY, [
+      { texto: 'Abrir en una pestaña nueva', hacer: () => accion('marcador_abrir', { url: c.url, nueva: true }) },
+      { texto: 'Cambiar nombre', hacer: () => renombrarEnSitio(f, c.id) },
+      { texto: 'Eliminar', peligro: true, hacer: () => accion('marcador_quitar', { id: c.id, desde_arbol: true }) },
+    ]);
+  });
+  if (!buscarMarcadores.trim()) arrastrable(f, c);
+  return f;
+}
+
+// Arrastrar para ordenar: encima de una carpeta = dentro; en el borde de arriba de algo = delante
+function limpiarSoltar() {
+  document.querySelectorAll('.soltar-dentro, .soltar-antes').forEach((x) => x.classList.remove('soltar-dentro', 'soltar-antes'));
+}
+function arrastrable(f, c) {
+  f.draggable = true;
+  f.addEventListener('dragstart', (e) => { arrastrado = c.id; e.dataTransfer.effectAllowed = 'move'; f.classList.add('arrastrando'); });
+  f.addEventListener('dragend', () => { arrastrado = null; f.classList.remove('arrastrando'); limpiarSoltar(); });
+  f.addEventListener('dragover', (e) => {
+    if (arrastrado == null || arrastrado === c.id) return;
+    e.preventDefault();
+    limpiarSoltar();
+    const r = f.getBoundingClientRect();
+    const dentro = c.tipo === 'carpeta' && e.clientY > r.top + r.height * 0.3;
+    f.classList.add(dentro ? 'soltar-dentro' : 'soltar-antes');
+  });
+  f.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const dentro = f.classList.contains('soltar-dentro');
+    limpiarSoltar();
+    if (arrastrado == null || arrastrado === c.id) return;
+    if (dentro) accion('marcador_mover', { id: arrastrado, destino: c.id });
+    else accion('marcador_mover', { id: arrastrado, destino: padreDe(c.id) ?? 0, antes: c.id });
+  });
+}
+
+function renombrarEnSitio(f, id) {
+  const nombre = f.querySelector('.nombre');
+  if (!nombre) return;
+  const input = el('input', 'renombrar');
+  input.value = nombre.textContent;
+  input.spellcheck = false;
+  nombre.replaceWith(input);
+  input.focus();
+  input.select();
+  let hecho = false;
+  const terminar = (guardar) => {
+    if (hecho) return;
+    hecho = true;
+    const nuevo = input.value.trim();
+    if (guardar && nuevo && nuevo !== nombre.textContent) accion('marcador_renombrar', { id, nombre: nuevo });
+    else llenarMarcadores();
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') terminar(true);
+    if (e.key === 'Escape') { e.stopPropagation(); terminar(false); }
+  });
+  input.addEventListener('blur', () => terminar(true));
+  input.addEventListener('click', (e) => e.stopPropagation());
+  input.addEventListener('mousedown', (e) => e.stopPropagation());
+}
+
+// La ventanita de la estrella: nombre y carpeta del marcador (ya está guardado)
+function dibujarMarcador(d) {
+  const p = el('div', 'panel');
+  p.style.width = '300px';
+  const cab = el('div', 'cabecera');
+  cab.appendChild(el('h1', '', 'Marcador guardado'));
+  p.appendChild(cab);
+  const cuerpo = el('div', 'form-marcador');
+  const campoNombre = el('label', 'campo');
+  const nombre = el('input');
+  nombre.value = d.nombre || '';
+  nombre.spellcheck = false;
+  campoNombre.append(el('span', '', 'Nombre'), nombre);
+  const campoCarpeta = el('label', 'campo');
+  const carpeta = el('select');
+  for (const c of d.carpetas || []) {
+    const o = el('option');
+    o.value = c.id;
+    o.textContent = '   '.repeat(Math.max(0, c.profundidad - 1)) + c.nombre;
+    if (c.id === d.carpeta) o.selected = true;
+    carpeta.appendChild(o);
+  }
+  campoCarpeta.append(el('span', '', 'Carpeta'), carpeta);
+  const guardar = () => accion('marcador_editar', { id: d.id, nombre: nombre.value, carpeta: Number(carpeta.value) });
+  nombre.addEventListener('keydown', (e) => { if (e.key === 'Enter') guardar(); });
+  const botones = el('div', 'acciones');
+  const quitar = el('button', 'btn', 'Quitar');
+  quitar.title = 'Quitar esta página de tus marcadores';
+  quitar.addEventListener('click', () => accion('marcador_quitar', { id: d.id }));
+  const listo = el('button', 'btn fuerte', 'Listo');
+  listo.addEventListener('click', guardar);
+  botones.append(quitar, listo);
+  cuerpo.append(campoNombre, campoCarpeta, botones);
+  p.appendChild(cuerpo);
+  caja.appendChild(p);
+  setTimeout(() => { nombre.focus(); nombre.select(); }, 30);
+}
+
+// Elegir buscador. "Solo siguiente búsqueda" encendido = el que elijas se usa una vez y vuelve el de siempre
+let soloSiguiente = false;
+function dibujarBuscador(d) {
+  const p = el('div', 'panel');
+  p.style.width = '260px';
+  const cab = el('div', 'cabecera');
+  cab.appendChild(el('h1', '', 'Buscar con'));
+  p.appendChild(cab);
+  const lista = el('div', 'lista');
+  for (const b of d.lista || []) {
+    const f = el('div', 'fila clic');
+    const logo = el('img');
+    logo.src = b.icono;
+    logo.style.cssText = 'width:20px;height:20px;border-radius:4px;flex:none;';
+    logo.onerror = () => { logo.style.visibility = 'hidden'; };
+    f.appendChild(logo);
+    const info = el('div', 'info');
+    info.appendChild(el('div', 't1', b.nombre));
+    f.appendChild(info);
+    if (b.url === d.temporal) f.appendChild(el('span', 'activa-tag', 'Siguiente'));
+    else if (b.url === d.actual) f.appendChild(el('span', 'activa-tag', 'Por defecto'));
+    f.addEventListener('click', () => accion('elegir_buscador', { url: b.url, solo_una: soloSiguiente }));
+    lista.appendChild(f);
+  }
+  p.appendChild(lista);
+  const pie = el('div', 'pie');
+  const solo = el('button', 'interruptor' + (soloSiguiente ? ' on' : ''));
+  solo.title = 'Encendido: el buscador que elijas se usa solo en tu siguiente búsqueda y luego vuelve el de siempre';
+  solo.append(el('span', '', 'Solo siguiente búsqueda'), el('i'));
+  solo.addEventListener('click', () => { soloSiguiente = !soloSiguiente; solo.classList.toggle('on', soloSiguiente); });
+  pie.appendChild(solo);
+  p.appendChild(pie);
+  caja.appendChild(p);
+}
+
+function dibujarListaCuentas(d) {
+  const prov = PROVEEDORES[d.proveedor] || { nombre: d.proveedor };
+  const p = el('div', 'panel');
+  p.style.width = '300px';
+  const cab = el('div', 'cabecera');
+  cab.appendChild(flecha('izquierda', 'Volver a los servicios', 'ver_servicios'));
+  cab.appendChild(el('h1', '', `Cuentas de ${prov.nombre}`));
+  p.appendChild(cab);
+  const lista = el('div', 'lista');
+  let confirmar = null;
+  for (const c of d.lista) {
+    const f = el('div', 'fila clic');
+    const foto = fotoCuenta(c, 'avatar');
+    foto.style.borderRadius = '50%';
+    f.appendChild(foto);
+    const info = el('div', 'info');
+    info.appendChild(propio(el('div', 't1', nombreCuenta(c))));
+    if (c.correo && c.correo !== c.nombre) info.appendChild(el('div', 't2', c.correo));
+    f.appendChild(info);
+    if (c.id === d.activa) f.appendChild(el('span', 'activa-tag', 'Activa'));
+    const x = el('button', 'x', '✕');
+    x.title = 'Quitar esta cuenta de Solus';
+    x.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirmar === c.id) return accion('quitar_cuenta', { id: c.id });
+      confirmar = c.id;
+      x.textContent = '¿Quitar?';
+      x.style.width = 'auto';
+      x.style.opacity = '1';
+      x.style.padding = '0 6px';
+      avisarTamano();
+    });
+    f.appendChild(x);
+    f.addEventListener('click', () => accion('activar_cuenta', { id: c.id }));
+    lista.appendChild(f);
+  }
+  if (!d.lista.length) lista.appendChild(el('div', 'vacio muted', `Aún no tienes cuentas de ${prov.nombre}.`));
+  p.appendChild(lista);
+  const pie = el('div', 'pie');
+  const agregar = el('button', 'enlace', d.lista.length ? `+ Iniciar sesión con otra cuenta de ${prov.nombre}` : `+ Iniciar sesión con ${prov.nombre}`);
+  agregar.style.textDecoration = 'none';
+  agregar.addEventListener('click', () => accion('iniciar_sesion', { proveedor: d.proveedor, url: prov.login }));
+  pie.appendChild(agregar);
+  // Apagado (lo normal): todas las cuentas en un solo espacio. Encendido: cada una aislada.
+  if (!d.privada) interruptorSeparadas(d, pie);
+  p.appendChild(pie);
+  caja.appendChild(p);
+}
+
+// ---------------------------------------------------------------------
+//  Personalización: Opacidad, Difuminar, Fondo de los elementos y Viñeta
+// ---------------------------------------------------------------------
+const AJUSTES = [
+  ['opacidad', 'Opacidad'],
+  ['difuminar', 'Difuminar'],
+  ['elementos', 'Fondo de los elementos'],
+  ['vineta', 'Viñeta'],
+];
+// Lo mismo, pero para tu fondo cuando hay una página web delante.
+// Solidificación: al mínimo la web no tiene fondo (se ve el tuyo); al máximo, la web como siempre.
+const AJUSTES_PAGINAS = [
+  ['pag_solidez', 'Solidificación'],
+  ['pag_opacidad', 'Opacidad'],
+  ['pag_difuminar', 'Difuminar'],
+  ['pag_vineta', 'Viñeta'],
+];
+let ultimoEnvio = 0;
+
+// Cada vista previa muestra SU efecto sobre el solecito
+function pintarPrevia(previa, clave, v) {
+  // Los de páginas se dibujan igual que sus gemelos (la solidificación, como el fondo de los elementos)
+  clave = clave === 'pag_solidez' ? 'elementos' : clave.replace('pag_', '');
+  const velo = previa.querySelector('.velo');
+  const sol = previa.querySelector('.sol');
+  const bg = previa.querySelector('.bg');
+  if (clave === 'opacidad') velo.style.opacity = (v * 0.85).toFixed(3);
+  if (clave === 'difuminar') {
+    const px = (v * 3).toFixed(2);
+    sol.style.filter = `blur(${px}px)`;
+    if (bg) bg.style.filter = `blur(${(v * 4).toFixed(2)}px)`;
+    sol.style.opacity = (1 - v * 0.35).toFixed(3);
+  }
+  if (clave === 'elementos') previa.querySelector('.pastilla').style.opacity = v.toFixed(3);
+  if (clave === 'vineta') previa.querySelector('.vineta').style.opacity = v.toFixed(3);
+}
+
+function crearPrevia(clave, fondo) {
+  const p = el('div', 'previa');
+  if (fondo === 'imagen') {
+    const bg = el('div', 'bg');
+    bg.style.backgroundImage = `url("/fondo?v=${Date.now()}")`;
+    p.appendChild(bg);
+  } else if (fondo === 'video') {
+    const bg = el('video', 'bg');
+    bg.src = '/fondo';
+    bg.muted = true;
+    bg.preload = 'metadata';
+    p.appendChild(bg);
+  }
+  p.appendChild(el('div', 'pastilla'));
+  const sol = el('img', 'sol');
+  sol.src = 'solus.svg';
+  p.appendChild(sol);
+  p.appendChild(el('div', 'velo'));
+  p.appendChild(el('div', 'vineta'));
+  return p;
+}
+
+// Hace la miniatura de un fondo (224x128, JPEG) a partir de la imagen o de un fotograma del video,
+// la pone en `destino` y se la manda a Solus para guardarla. El original se suelta enseguida.
+// Se hacen de una en una, para no cargar varios videos a la vez.
+let colaMiniaturas = Promise.resolve();
+function hacerMiniatura(i, esVideo, destino) {
+  colaMiniaturas = colaMiniaturas.then(() => new Promise((listo) => {
+    const src = `/fondos/${i}?v=${Date.now()}`;
+    const medio = el(esVideo ? 'video' : 'img');
+    let hecho = false, intento = 0;
+    const terminar = () => {
+      if (hecho) return;
+      hecho = true;
+      clearTimeout(reloj);
+      if (esVideo) { medio.removeAttribute('src'); medio.load(); } else medio.src = '';
+      listo();
+    };
+    const reloj = setTimeout(terminar, 8000); // Si algo no carga, no se queda esperando
+    const dibujar = () => {
+      try {
+        const lienzo = document.createElement('canvas');
+        lienzo.width = 224; lienzo.height = 128;
+        const w = esVideo ? medio.videoWidth : medio.naturalWidth;
+        const h = esVideo ? medio.videoHeight : medio.naturalHeight;
+        const escala = Math.max(224 / w, 128 / h); // "cubrir": recorta lo que sobra
+        const ctx = lienzo.getContext('2d');
+        ctx.drawImage(medio, (224 - w * escala) / 2, (128 - h * escala) / 2, w * escala, h * escala);
+        // ¿Salió casi negra? (muchos videos empiezan con un fundido) Se prueba más adelante en el video
+        if (esVideo && intento < 3) {
+          const px = ctx.getImageData(0, 0, 224, 128).data;
+          let luz = 0;
+          for (let k = 0; k < px.length; k += 64) luz += px[k] + px[k + 1] + px[k + 2];
+          if (luz / (px.length / 64) / 3 < 12) {
+            intento++;
+            medio.currentTime = (medio.duration || 4) * [0.25, 0.5, 0.75][intento - 1];
+            return; // Al terminar de saltar, se vuelve a dibujar
+          }
+        }
+        const datos = lienzo.toDataURL('image/jpeg', 0.82);
+        destino.src = datos;
+        enviar('fondo_miniatura', { i, datos });
+      } catch (e) {}
+      terminar();
+    };
+    medio.onerror = terminar;
+    if (esVideo) {
+      medio.muted = true; medio.preload = 'auto';
+      medio.onloadedmetadata = () => { medio.currentTime = Math.min(1, (medio.duration || 2) / 2); };
+      medio.onseeked = dibujar;
+    } else {
+      medio.onload = dibujar;
+    }
+    medio.src = src;
+  }));
+}
+
+// ---------------------------------------------------------------------
+//  Personalización > Tema
+// ---------------------------------------------------------------------
+let pestanaPers = 'general';
+const ACENTOS = [['#ff7a1a', 'Naranja Solus'], ['#ff3d7f', 'Rosa'], ['#a970ff', 'Morado'], ['#3d8bff', 'Azul'],
+                 ['#3de8ff', 'Cian'], ['#3ddc84', 'Verde'], ['#ffd23f', 'Amarillo'], ['#e63946', 'Rojo']];
+// Fuentes que trae Windows 10 (cada una se ve escrita con su propia letra)
+const FUENTES = ['Segoe UI', 'Bahnschrift', 'Calibri', 'Candara', 'Corbel', 'Trebuchet MS', 'Verdana', 'Tahoma',
+                 'Franklin Gothic Medium', 'Georgia', 'Cambria', 'Palatino Linotype', 'Consolas', 'Cascadia Code',
+                 'Lucida Console', 'Courier New', 'Segoe Print', 'Segoe Script', 'Comic Sans MS', 'Gabriola', 'Impact'];
+
+// Piezas de Solus que pueden tener su propio color o su propio brillo
+const PIEZAS_COLOR_UI = [['barrita', 'Barrita de cuentas'], ['fin', 'Barrita del final de la barra'],
+  ['grupos', 'Iluminación de los grupos'], ['estrella', 'Estrella de marcadores'], ['descargas', 'Botón de descargas'],
+  ['foto', 'Borde de tu foto de cuenta'], ['pestanas', 'Punto de pestaña cargando'], ['barra', 'Selección de texto en la barra'],
+  ['menus', 'Menús y paneles']];
+const PIEZAS_BRILLO_UI = [['barrita', 'Barrita de cuentas'], ['fin', 'Barrita del final de la barra'],
+  ['grupos', 'Borde de los grupos'], ['descargas', 'Puntito de descargas'], ['logo', 'Logo de Solus']];
+const PIEZAS_ICONO_UI = [['ventana', 'Minimizar, maximizar y cerrar'], ['lupa', 'Lupa (pestañas e historial)'], ['mas', 'Nueva pestaña (+)'],
+  ['cerrar_pestana', 'Cerrar pestaña (×)'], ['navegacion', 'Atrás, adelante y recargar'], ['buscador', 'Lupa del buscador'],
+  ['estrella', 'Estrella de marcadores'], ['descargas', 'Descargas'], ['escudo', 'Escudo'], ['menu', 'Menú (⋯)']];
+const ESTILOS_ICONO_UI = [['clasico', 'Clásico'], ['fino', 'Fino'], ['grueso', 'Grueso'], ['anguloso', 'Anguloso'], ['duotono', 'Duotono'], ['neon', 'Neón']];
+const MARCOS_UI = [['ninguno', 'Sin marco'], ['anillo', 'Anillo'], ['degradado', 'Degradado'], ['neon', 'Neón'], ['rgb', 'RGB'],
+                   ['sol', 'Sol'], ['chispas', 'Chispas'], ['pulso', 'Pulso']];
+
+// Un tramo de la línea con su forma (Tema > Línea > Forma), como dibujo SVG que se repite.
+// l = largo del tramo, h = alto total, g = grosor del trazo. Devuelve el SVG (o '' si es recta).
+function patronLinea(forma, l, h, g) {
+  const a = g / 2, b = h - g / 2, m = h / 2; // arriba, abajo y centro (dejando sitio al grosor)
+  const trazo = (d) => `<path d="${d}" fill="none" stroke="#000" stroke-width="${g}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const dibujos = {
+    onda: trazo(`M0 ${m} C${l * 0.18} ${a} ${l * 0.32} ${a} ${l / 2} ${m} S${l * 0.82} ${b} ${l} ${m}`),
+    triangular: trazo(`M0 ${b} L${l / 2} ${a} L${l} ${b}`),
+    sierra: `<path d="M0 ${b} L${l} ${a} L${l} ${b}" fill="none" stroke="#000" stroke-width="${g}" stroke-linejoin="miter"/>`,
+    escalones: `<path d="M0 ${b} H${l / 2} V${a} H${l} V${b}" fill="none" stroke="#000" stroke-width="${g}" stroke-linejoin="miter"/>`,
+    puntos: `<circle cx="${l / 2}" cy="${m}" r="${Math.max(0.8, g / 2 + 0.4)}" fill="#000"/>`,
+    guiones: `<path d="M${g} ${m} H${l * 0.62}" stroke="#000" stroke-width="${g}" stroke-linecap="round"/>`,
+  };
+  if (!dibujos[forma]) return '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${h}" viewBox="0 0 ${l} ${h}">${dibujos[forma]}</svg>`;
+}
+
+const FORMAS_LINEA_UI = [['recta', 'Recta'], ['onda', 'Onda'], ['triangular', 'Triangular'], ['sierra', 'Sierra'],
+                         ['escalones', 'Escalones'], ['puntos', 'Puntos'], ['guiones', 'Guiones'], ['ecualizador', 'Ecualizador']];
+// Dibujo de muestra del ecualizador (barras de alturas distintas)
+const MUESTRA_ECUALIZADOR = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10" viewBox="0 0 30 10">' +
+  [3, 7, 10, 6, 8, 4, 9, 5, 2, 6].map((a, i) => `<rect x="${i * 3}" y="${10 - a}" width="2" height="${a}" fill="#000"/>`).join('') + '</svg>';
+
+// Botón pequeño "RGB": enciende o apaga el efecto arcoíris de una pieza (o del acento, o de los iconos)
+function botonRgb(t, cambiar, pieza, ayuda, alCambiar) {
+  const b = el('button', 'mini-toggle' + ((t.rgb || {})[pieza] ? ' on' : ''), 'RGB');
+  b.title = ayuda;
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const m = { ...(t.rgb || {}) };
+    if (m[pieza]) delete m[pieza]; else m[pieza] = true;
+    t.rgb = m;
+    b.classList.toggle('on', !!m[pieza]);
+    cambiar('rgb', m);
+    // Los menús lo ven al momento
+    document.documentElement.classList.toggle('rgb', !!(m.acento || m.menus));
+    if (alCambiar) alCambiar();
+  });
+  return b;
+}
+
+// Interruptor "avanzado": encendido = aparece una fila por pieza, cada una con su color y un ↺ para
+// volver a seguir al color general, y esos colores se usan. Apagado = se ocultan y todo sigue al
+// color general (los colores elegidos se recuerdan para cuando lo vuelvas a encender).
+// `general(p)` = el color que tiene la pieza si no eliges uno.
+function piezasAvanzadas(g, clave, piezas, titulo, t, cambiar, general, textoSigue) {
+  const claveActivo = `avanzado_${clave}`;
+  const fila = el('div', 'ajuste opciones');
+  const inter = el('button', 'interruptor' + (t[claveActivo] ? ' on' : ''));
+  const ayuda = () => t[claveActivo]
+    ? 'Activado: cada pieza puede tener su propio color'
+    : 'Desactivado: todas las piezas siguen al color general (lo que elegiste se recuerda)';
+  inter.title = ayuda();
+  inter.append(el('span', '', t[claveActivo] ? 'Activo' : 'Desactivado'), el('i'));
+  fila.append(el('span', '', titulo), inter);
+  g.appendChild(fila);
+  const lista = el('div', 'piezas');
+  lista.hidden = !t[claveActivo];
+  inter.addEventListener('click', () => {
+    const activo = !t[claveActivo];
+    cambiar(claveActivo, activo);
+    inter.classList.toggle('on', activo);
+    inter.querySelector('span').textContent = activo ? 'Activo' : 'Desactivado';
+    inter.title = ayuda();
+    lista.hidden = !activo;
+    avisarTamano();
+  });
+  const mapa = () => ({ ...(t[clave] || {}) });
+  for (const [p, nombre] of piezas) {
+    const f = el('div', 'pieza');
+    const propio = (t[clave] || {})[p];
+    const sigue = el('span', 'sigue', propio ? '' : textoSigue);
+    const color = el('input', 'selector-color');
+    color.type = 'color';
+    color.value = propio || general(p) || '#ff7a1a';
+    const volver = el('button', 'volver', '↺');
+    volver.title = textoSigue;
+    volver.hidden = !propio;
+    const poner = (final) => {
+      const m = mapa();
+      m[p] = color.value;
+      volver.hidden = false;
+      sigue.textContent = '';
+      cambiar(clave, m, final);
+    };
+    color.addEventListener('input', () => poner(false));
+    color.addEventListener('change', () => poner(true));
+    volver.addEventListener('click', () => {
+      const m = mapa();
+      delete m[p];
+      volver.hidden = true;
+      sigue.textContent = textoSigue;
+      color.value = general(p) || '#ff7a1a';
+      cambiar(clave, m);
+    });
+    const nombreEl = el('span', '', nombre);
+    f.append(nombreEl, sigue, volver);
+    if (clave === 'colores') f.appendChild(botonRgb(t, cambiar, p, 'Esta pieza recorre los colores del arcoíris', () => t.__pintarVelocidad && t.__pintarVelocidad()));
+    f.appendChild(color);
+    lista.appendChild(f);
+  }
+  g.appendChild(lista);
+}
+
+// Iconos propios: una fila por icono, con su vista previa, "Subir…", "Teñir" y ↺
+const ICONOS_PROPIOS_UI = [
+  ['atras', 'Atrás', '<path d="M10 3L5 8l5 5"/>'], ['adelante', 'Adelante', '<path d="M6 3l5 5-5 5"/>'],
+  ['recargar', 'Recargar', '<path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5"/>'], ['minimizar', 'Minimizar', '<path d="M3.5 8h9"/>'],
+  ['maximizar', 'Maximizar', '<rect x="3.5" y="3.5" width="9" height="9" rx="2"/>'],
+  ['restaurar', 'Restaurar', '<rect x="3" y="5.5" width="7.5" height="7.5" rx="1.8"/><path d="M5.6 3h5.2A2.2 2.2 0 0 1 13 5.2v5.2"/>'],
+  ['cerrar', 'Cerrar Solus', '<path d="M4 4l8 8M12 4l-8 8"/>'],
+  ['lupa', 'Lupa (pestañas e historial)', '<circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/>'],
+  ['mas', 'Nueva pestaña (+)', '<path d="M8 3v10M3 8h10"/>'], ['cerrar_pestana', 'Cerrar pestaña (×)', '<path d="M4 4l8 8M12 4l-8 8"/>'],
+  ['buscador', 'Lupa del buscador', '<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>'],
+  ['estrella', 'Estrella de marcadores', '<path d="M8 1.9l1.85 3.75 4.13.6-2.99 2.92.7 4.12L8 11.34l-3.69 1.95.7-4.12L2.02 6.25l4.13-.6z"/>'],
+  ['descargas', 'Descargas', '<path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10"/>'],
+  ['escudo', 'Escudo', '<path d="M8 1.8l5 1.9v3.9c0 3.2-2.1 5.4-5 6.6-2.9-1.2-5-3.4-5-6.6V3.7z"/>'],
+  ['menu', 'Menú (⋯)', 'relleno:<circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/>'],
+  ['cuenta', 'Cuenta (sin foto)', '<circle cx="8" cy="5.5" r="2.7"/><path d="M2.8 13.6c.8-2.5 2.8-3.8 5.2-3.8s4.4 1.3 5.2 3.8"/>'],
+  ['logo', 'Logo de Solus (marcadores)', 'logo'],
+];
+
+function iconosPropios(g, d) {
+  const propios = d.iconos_propios || {};
+  let activo = !!d.iconos_propios_activo;
+  const fila = el('div', 'ajuste opciones');
+  fila.title = 'Sube tus propios iconos para los botones de Solus, o importa un pack que hayas descargado';
+  const inter = el('button', 'interruptor' + (activo ? ' on' : ''));
+  inter.append(el('span', '', activo ? 'Activo' : 'Desactivado'), el('i'));
+  fila.append(el('span', '', 'Iconos propios'), inter);
+  g.appendChild(fila);
+  const lista = el('div', 'piezas');
+  lista.hidden = !activo;
+  inter.addEventListener('click', () => {
+    activo = !activo;
+    enviar('iconos_propios_activo', { valor: activo });
+    inter.classList.toggle('on', activo);
+    inter.querySelector('span').textContent = activo ? 'Activo' : 'Desactivado';
+    lista.hidden = !activo;
+    avisarTamano();
+  });
+  for (const [icono, nombre, dibujo] of ICONOS_PROPIOS_UI) {
+    const info = propios[icono];
+    const f = el('div', 'pieza');
+    const previa = el('span', 'prev-icono');
+    if (info && info.archivo) {
+      const url = `/iconos-propios/${info.archivo}?v=${info.v || 0}`;
+      if (info.tenir && icono !== 'logo') {
+        const t = el('span', 'tenido');
+        t.style.webkitMask = `url("${url}") center / contain no-repeat`;
+        t.style.mask = `url("${url}") center / contain no-repeat`;
+        previa.appendChild(t);
+      } else {
+        const img = el('img');
+        img.src = url;
+        previa.appendChild(img);
+      }
+    } else if (dibujo === 'logo') {
+      const img = el('img');
+      img.src = 'solus.svg';
+      previa.appendChild(img);
+    } else {
+      const relleno = dibujo.startsWith('relleno:');
+      previa.innerHTML = `<svg viewBox="0 0 16 16"${relleno ? ' class="relleno"' : ''}>${dibujo.replace('relleno:', '')}</svg>`;
+    }
+    f.append(previa, el('span', '', nombre));
+    if (info && info.archivo && icono !== 'logo') {
+      const tenir = el('button', 'tenir' + (info.tenir ? ' on' : ''), 'Teñir');
+      tenir.title = info.tenir
+        ? 'Teñido: el icono toma el color de los iconos de Solus (ideal para iconos de un solo color)'
+        : 'Sin teñir: el icono se ve con sus propios colores';
+      tenir.addEventListener('click', () => {
+        info.tenir = !info.tenir;
+        enviar('icono_tenir', { icono, valor: info.tenir });
+        menu.mostrar({ tipo: 'personalizacion', datos: d });
+      });
+      f.appendChild(tenir);
+    }
+    if (info && info.archivo) {
+      const volver = el('button', 'volver', '↺');
+      volver.title = 'Volver al icono original de Solus';
+      volver.addEventListener('click', () => enviar('icono_quitar', { icono }));
+      f.appendChild(volver);
+    }
+    const subir = el('button', 'btn subir', info && info.archivo ? 'Cambiar…' : 'Subir…');
+    subir.title = 'Elegir una imagen para este icono (SVG, PNG, ICO, WebP, GIF o JPG)';
+    subir.addEventListener('click', () => enviar('icono_subir', { icono }));
+    f.appendChild(subir);
+    lista.appendChild(f);
+  }
+  // Packs: todos tus iconos en un archivo, para compartirlos o usar uno descargado
+  const packs = el('div', 'packs-iconos');
+  const importar = el('button', 'btn', 'Importar pack…');
+  importar.title = 'Abrir un pack de iconos (.solusiconos) que hayas descargado o te hayan pasado';
+  importar.addEventListener('click', () => enviar('iconos_importar'));
+  const exportar = el('button', 'btn', 'Exportar pack…');
+  exportar.title = 'Guardar todos tus iconos en un archivo para compartirlos';
+  exportar.addEventListener('click', () => enviar('iconos_exportar'));
+  packs.append(importar, exportar);
+  lista.appendChild(packs);
+  g.appendChild(lista);
+}
+
+function dibujarTema(panel, d) {
+  const t = d.tema_actual || {};
+  let ultimo = 0;
+  // final = soltaste el control (se guarda en el archivo); si no, solo se ve en vivo
+  const cambiar = (clave, valor, final = true) => {
+    t[clave] = valor;
+    const ahora = performance.now();
+    if (!final && ahora - ultimo < 50) return;
+    ultimo = ahora;
+    enviar('tema_ajuste', { clave, valor, final });
+  };
+  const raiz = document.documentElement.style;
+  const seccion = (titulo) => {
+    panel.appendChild(el('div', 'seccion', titulo));
+    const g = el('div', 'ajustes');
+    panel.appendChild(g);
+    return g;
+  };
+  const fila = (g, nombre, control, ayuda) => {
+    const f = el('div', 'ajuste opciones');
+    if (ayuda) f.title = ayuda;
+    f.append(el('span', '', nombre), control);
+    g.appendChild(f);
+    return f;
+  };
+  const opciones = (lista, actual, alElegir) => {
+    const caja_ = el('div', 'elegir');
+    for (const [valor, nombre] of lista) {
+      const b = el('button', 'btn' + (valor === actual ? ' on' : ''), nombre);
+      b.addEventListener('click', () => {
+        caja_.querySelectorAll('.btn').forEach((x) => x.classList.toggle('on', x === b));
+        alElegir(valor);
+      });
+      caja_.appendChild(b);
+    }
+    return caja_;
+  };
+  const deslizador = (valor, min, max, texto, alMover) => {
+    const caja_ = el('div', 'con-valor');
+    const b = el('input');
+    b.type = 'range'; b.min = min; b.max = max; b.step = 1; b.value = valor;
+    const etiqueta = el('span', 'valor-ajuste', texto(valor));
+    const pintar = () => { b.style.setProperty('--pct', `${((b.value - min) / (max - min)) * 100}%`); etiqueta.textContent = texto(Number(b.value)); };
+    pintar();
+    b.addEventListener('input', () => { pintar(); alMover(Number(b.value), false); });
+    b.addEventListener('change', () => alMover(Number(b.value), true));
+    caja_.append(b, etiqueta);
+    return caja_;
+  };
+
+  // COLOR
+  let g = seccion('COLOR');
+  const muestras = el('div', 'muestras');
+  const selector = el('input', 'selector-color');
+  selector.type = 'color';
+  selector.title = 'Elegir otro color';
+  const ponerAcento = (c) => {
+    raiz.setProperty('--acento', c);
+    selector.value = c;
+    muestras.querySelectorAll('.muestra').forEach((m) => m.classList.toggle('on', m.dataset.c === c.toLowerCase()));
+  };
+  for (const [c, nombre] of ACENTOS) {
+    const m = el('button', 'muestra');
+    m.dataset.c = c;
+    m.title = nombre;
+    m.style.background = c;
+    m.addEventListener('click', () => { ponerAcento(c); cambiar('acento', c); });
+    muestras.appendChild(m);
+  }
+  selector.addEventListener('input', () => { ponerAcento(selector.value); cambiar('acento', selector.value, false); });
+  selector.addEventListener('change', () => cambiar('acento', selector.value));
+  muestras.appendChild(selector);
+  muestras.appendChild(botonRgb(t, cambiar, 'acento', 'Todo lo que sigue al acento recorre los colores del arcoíris (gasta un poco más que el RGB por pieza)', () => pintarVelocidad()));
+  fila(g, 'Acento', muestras, 'El color de Solus: barritas, brillos, botones activos...');
+  const filaVelRgb = fila(g, 'Velocidad del RGB', deslizador(Math.round((t.velocidad_rgb || 1) * 100), 25, 300,
+    (v) => `${(v / 100).toFixed(2).replace(/\.?0+$/, '')}×`, (v, f) => cambiar('velocidad_rgb', v / 100, f)),
+    'Lo rápido que cambian de color las piezas en RGB');
+  // "Apagar todo el RGB": quita el efecto de todas partes a la vez (también de la línea)
+  const apagarRgb = el('button', 'btn', 'Apagar todo el RGB');
+  apagarRgb.title = 'Quita el efecto RGB del acento, de cada pieza, de los iconos y de la línea';
+  apagarRgb.addEventListener('click', () => {
+    t.rgb = {};
+    cambiar('rgb', {});
+    if (t.animacion_linea === 'arcoiris') { t.animacion_linea = 'ninguna'; cambiar('animacion_linea', 'ninguna'); }
+    document.documentElement.classList.remove('rgb');
+    menu.mostrar({ tipo: 'personalizacion', datos: d }); // Para que todos los botones RGB se vean apagados
+  });
+  const filaApagar = el('div', 'ajuste opciones');
+  filaApagar.append(el('span', '', ''), apagarRgb);
+  g.appendChild(filaApagar);
+  const pintarVelocidad = () => {
+    const alguno = Object.values(t.rgb || {}).some(Boolean) || t.animacion_linea === 'arcoiris';
+    filaVelRgb.style.display = Object.values(t.rgb || {}).some(Boolean) ? '' : 'none';
+    filaApagar.style.display = alguno ? '' : 'none';
+    avisarTamano();
+  };
+  pintarVelocidad();
+  t.__pintarVelocidad = pintarVelocidad;
+  ponerAcento(t.acento || '#ff7a1a');
+  // Avanzado: el color de cada pieza por separado (si no eliges, sigue al acento)
+  piezasAvanzadas(g, 'colores', PIEZAS_COLOR_UI, 'Colores por pieza', t, cambiar,
+    (p) => t.acento || '#ff7a1a', 'Sigue al acento');
+  const alerta = el('input', 'selector-color');
+  alerta.type = 'color';
+  alerta.value = t.color_alerta || '#3de8ff';
+  alerta.addEventListener('change', () => cambiar('color_alerta', alerta.value));
+  fila(g, 'Aviso del escudo', alerta, 'Color del escudo cuando una página pide algo (un permiso, algo bloqueado...)');
+
+  // LÍNEA (la de debajo de las pestañas; aquí irá el ecualizador)
+  g = seccion('LÍNEA');
+  // Un color con su botón para volver al de por defecto (valor vacío)
+  const colorConVolver = (valor, porDefecto, textoVolver, alCambiar) => {
+    const caja_ = el('div', 'muestras');
+    const c = el('input', 'selector-color');
+    c.type = 'color';
+    c.value = valor || porDefecto;
+    const volver = el('button', 'btn', textoVolver);
+    volver.hidden = !valor;
+    c.addEventListener('input', () => { volver.hidden = false; alCambiar(c.value, false); });
+    c.addEventListener('change', () => alCambiar(c.value, true));
+    volver.addEventListener('click', () => { volver.hidden = true; c.value = porDefecto; alCambiar('', true); });
+    caja_.append(volver, c);
+    return caja_;
+  };
+  const visible = t.linea !== false;
+  const lineaInter = el('button', 'interruptor' + (visible ? ' on' : ''));
+  lineaInter.append(el('span', '', visible ? 'Visible' : 'Oculta'), el('i'));
+  lineaInter.addEventListener('click', () => {
+    const v = t.linea === false;
+    cambiar('linea', v);
+    lineaInter.classList.toggle('on', v);
+    lineaInter.querySelector('span').textContent = v ? 'Visible' : 'Oculta';
+  });
+  fila(g, 'Mostrar la línea', lineaInter, 'La línea de color entre las pestañas y la barra de direcciones');
+  const acentoL = t.acento || '#ff7a1a';
+  fila(g, 'Color', colorConVolver(t.color_linea, acentoL, 'Como el acento', (v, f) => cambiar('color_linea', v, f)));
+  fila(g, 'Segundo color', colorConVolver(t.color2_linea, t.color_linea || acentoL, 'Un solo color', (v, f) => cambiar('color2_linea', v, f)),
+    'Elige un segundo color para que la línea sea un degradado entre los dos');
+  fila(g, 'Desvanecido', opciones([['derecha', '→'], ['izquierda', '←'], ['centro', '↔'], ['no', 'Sólida']], t.desvanecer_linea || 'derecha',
+    (v) => cambiar('desvanecer_linea', v)), 'Hacia dónde se va desvaneciendo la línea (o sólida, sin desvanecer)');
+  // Forma de la línea, con un dibujo de cada una
+  const formas = el('div', 'formas-linea');
+  const pintarFormas = () => {
+    formas.querySelectorAll('.forma-linea').forEach((b) => {
+      const eq = b.dataset.forma === 'ecualizador';
+      const svg = eq ? MUESTRA_ECUALIZADOR : patronLinea(b.dataset.forma, 12, 8, 1.4);
+      const dib = b.querySelector('.dibujo');
+      const url = svg ? `url("data:image/svg+xml,${encodeURIComponent(svg)}")` : '';
+      dib.style.webkitMaskImage = url || 'none';
+      dib.style.maskImage = url || 'none';
+      dib.style.webkitMaskSize = svg ? (eq ? '30px 10px' : '12px 8px') : '';
+      dib.style.maskSize = svg ? (eq ? '30px 10px' : '12px 8px') : '';
+      if (!svg) { dib.style.height = '2px'; }
+    });
+  };
+  let filasOnda = [];
+  const mostrarAjustesForma = (forma) => {
+    const ondulada = ['onda', 'triangular', 'sierra', 'escalones'].includes(forma);
+    const eq = forma === 'ecualizador';
+    filasOnda.forEach(([f, cuando]) => {
+      const ver = cuando === 'ondulada' ? ondulada : cuando === 'ecualizador' ? eq : forma !== 'recta' && !eq;
+      f.style.display = ver ? '' : 'none';
+    });
+    avisarTamano();
+  };
+  for (const [valor, nombre] of FORMAS_LINEA_UI) {
+    const b = el('button', 'forma-linea' + ((t.forma_linea || 'recta') === valor ? ' on' : ''));
+    b.dataset.forma = valor;
+    b.title = nombre;
+    b.append(el('span', 'dibujo'), el('span', '', nombre));
+    b.addEventListener('click', () => {
+      formas.querySelectorAll('.forma-linea').forEach((x) => x.classList.toggle('on', x === b));
+      cambiar('forma_linea', valor);
+      mostrarAjustesForma(valor);
+    });
+    formas.appendChild(b);
+  }
+  const filaFormas = el('div', 'ajuste');
+  filaFormas.style.display = 'block';
+  filaFormas.append(el('span', '', 'Forma'), formas);
+  g.appendChild(filaFormas);
+  pintarFormas();
+  fila(g, 'Grosor', deslizador(t.grosor_linea || 1, 1, 4, (v) => `${v} px`, (v, f) => cambiar('grosor_linea', v, f)));
+  fila(g, 'Posición', deslizador(t.posicion_linea || 0, -10, 10, (v) => (v > 0 ? `↑ ${v} px` : v < 0 ? `↓ ${-v} px` : 'Normal'),
+    (v, f) => cambiar('posicion_linea', v, f)), 'Sube (derecha) o baja (izquierda) la línea, píxel a píxel');
+  const filaAltura = fila(g, 'Altura de la onda', deslizador(t.amplitud_linea || 5, 2, 12, (v) => `${v} px`, (v, f) => cambiar('amplitud_linea', v, f)),
+    'Lo alta que es la onda, el zigzag o los escalones');
+  const filaLargo = fila(g, 'Largo de cada tramo', deslizador(t.longitud_linea || 16, 6, 48, (v) => `${v} px`, (v, f) => cambiar('longitud_linea', v, f)),
+    'Cada cuánto se repite la forma');
+  const moverInter = el('button', 'interruptor' + (t.mover_linea ? ' on' : ''));
+  moverInter.append(el('span', '', t.mover_linea ? 'Sí' : 'No'), el('i'));
+  moverInter.addEventListener('click', () => {
+    const v = !t.mover_linea;
+    cambiar('mover_linea', v);
+    moverInter.classList.toggle('on', v);
+    moverInter.querySelector('span').textContent = v ? 'Sí' : 'No';
+  });
+  const filaMover = fila(g, 'Desplazar', moverInter, 'La forma avanza a lo largo de la línea (usa la velocidad de la animación)');
+  // Ajustes del ecualizador
+  const filaEstiloEq = fila(g, 'Estilo del ecualizador', opciones([['barras', 'Barras'], ['espejo', 'Espejo'], ['onda', 'Onda'], ['puntos', 'Puntos']],
+    t.estilo_ecualizador || 'barras', (v) => cambiar('estilo_ecualizador', v)), 'Barras: crecen hacia arriba. Espejo: hacia arriba y abajo. Onda: una línea que sube y baja. Puntos: solo la punta');
+  const filaBarrasEq = fila(g, 'Barras', deslizador(t.barras_ecualizador || 64, 16, 160, (v) => `${v}`, (v, f) => cambiar('barras_ecualizador', v, f)),
+    'Cuántas barras a lo ancho (de graves a la izquierda a agudos a la derecha)');
+  const filaAlturaEq = fila(g, 'Altura', deslizador(t.altura_ecualizador || 12, 6, 24, (v) => `${v} px`, (v, f) => cambiar('altura_ecualizador', v, f)));
+  const filaSensEq = fila(g, 'Sensibilidad', deslizador(Math.round((t.sensibilidad_ecualizador || 1) * 100), 50, 300, (v) => `${(v / 100).toFixed(2).replace(/\.?0+$/, '')}×`,
+    (v, f) => cambiar('sensibilidad_ecualizador', v / 100, f)), 'Más = las barras suben más con poco volumen');
+  filasOnda = [[filaAltura, 'ondulada'], [filaLargo, 'forma'], [filaMover, 'forma'],
+    [filaEstiloEq, 'ecualizador'], [filaBarrasEq, 'ecualizador'], [filaAlturaEq, 'ecualizador'], [filaSensEq, 'ecualizador']];
+  mostrarAjustesForma(t.forma_linea || 'recta');
+  fila(g, 'Opacidad', deslizador(Math.round((t.opacidad_linea ?? 0.85) * 100), 20, 100, (v) => `${v} %`, (v, f) => cambiar('opacidad_linea', v / 100, f)));
+  const nivelActual = t.brillo_linea ? t.nivel_brillo_linea || 'suave' : 'no';
+  fila(g, 'Brillo', opciones([['no', 'No'], ['suave', 'Suave'], ['fuerte', 'Fuerte']], nivelActual, (v) => {
+    cambiar('brillo_linea', v !== 'no');
+    if (v !== 'no') cambiar('nivel_brillo_linea', v);
+  }));
+  fila(g, 'Color del brillo', colorConVolver(t.color_brillo_linea, t.color_linea || acentoL, 'Como la línea', (v, f) => cambiar('color_brillo_linea', v, f)));
+  let filaVelocidad = null;
+  fila(g, 'Animación', opciones([['ninguna', 'No'], ['latido', 'Latido'], ['flujo', 'Flujo'], ['arcoiris', 'RGB']], t.animacion_linea || 'ninguna', (v) => {
+    cambiar('animacion_linea', v);
+    filaVelocidad.style.display = v === 'ninguna' ? 'none' : '';
+    if (t.__pintarVelocidad) t.__pintarVelocidad();
+    avisarTamano();
+  }), 'Latido: respira. Flujo: un destello la recorre. RGB: los colores del arcoíris se desplazan por ella.');
+  filaVelocidad = fila(g, 'Velocidad', deslizador(Math.round((t.velocidad_linea || 1) * 100), 25, 300, (v) => `${(v / 100).toFixed(2).replace(/\.?0+$/, '')}×`,
+    (v, f) => cambiar('velocidad_linea', v / 100, f)));
+  if ((t.animacion_linea || 'ninguna') === 'ninguna') filaVelocidad.style.display = 'none';
+
+  // TEXTO
+  g = seccion('TEXTO');
+  const fuentes = el('select');
+  const lista = FUENTES.includes(t.fuente) || !t.fuente ? FUENTES : [t.fuente, ...FUENTES];
+  for (const f of lista) {
+    const o = el('option');
+    o.value = f; o.textContent = f; o.style.fontFamily = `"${f}"`;
+    if (f === (t.fuente || 'Segoe UI')) o.selected = true;
+    fuentes.appendChild(o);
+  }
+  fuentes.style.fontFamily = `"${t.fuente || 'Segoe UI'}"`;
+  fuentes.addEventListener('change', () => {
+    fuentes.style.fontFamily = `"${fuentes.value}"`;
+    raiz.setProperty('--fuente', `"${fuentes.value}", "Segoe UI", system-ui, sans-serif`);
+    cambiar('fuente', fuentes.value);
+  });
+  fila(g, 'Fuente', fuentes, 'La letra de pestañas, barra y menús de Solus');
+  fila(g, 'Tamaño', deslizador(t.tamano_fuente || 13, 11, 16, (v) => `${v} px`, (v, final) => cambiar('tamano_fuente', v, final)));
+
+  // ICONOS
+  g = seccion('ICONOS');
+  const colorIconosCaja = el('div', 'muestras');
+  const colorIconos = el('input', 'selector-color');
+  colorIconos.type = 'color';
+  colorIconos.value = t.color_iconos || '#ffffff';
+  const iconosVolver = el('button', 'btn', 'Blanco');
+  iconosVolver.title = 'Volver al color de siempre (el del texto de la barra)';
+  iconosVolver.hidden = !t.color_iconos;
+  const pintarMuestras = () => panel.querySelectorAll('.estilo-icono').forEach((m) => m.style.setProperty('--muestra-color', t.color_iconos || '#ffffff'));
+  colorIconos.addEventListener('input', () => { iconosVolver.hidden = false; t.color_iconos = colorIconos.value; pintarMuestras(); cambiar('color_iconos', colorIconos.value, false); });
+  colorIconos.addEventListener('change', () => cambiar('color_iconos', colorIconos.value));
+  iconosVolver.addEventListener('click', () => {
+    iconosVolver.hidden = true;
+    colorIconos.value = '#ffffff';
+    cambiar('color_iconos', '');
+    pintarMuestras();
+  });
+  colorIconosCaja.append(iconosVolver, colorIconos, botonRgb(t, cambiar, 'iconos', 'Los iconos recorren los colores del arcoíris', () => t.__pintarVelocidad && t.__pintarVelocidad()));
+  fila(g, 'Color de los iconos', colorIconosCaja, 'El color de los iconos de Solus (ventana, lupa, escudo, descargas...)');
+  piezasAvanzadas(g, 'iconos', PIEZAS_ICONO_UI, 'Iconos por pieza', t, cambiar,
+    () => t.color_iconos || '#ffffff', 'Sigue al color de los iconos');
+  // Diseño: cada muestra enseña el escudo dibujado con ese estilo
+  const estilos = el('div', 'estilos-iconos');
+  const ESCUDO = '<svg viewBox="0 0 16 16"><path d="M8 1.8l5 1.9v3.9c0 3.2-2.1 5.4-5 6.6-2.9-1.2-5-3.4-5-6.6V3.7z"/><path d="M5.8 8.2l1.6 1.6 3-3.2" style="fill:none"/></svg>';
+  for (const [id, nombre] of ESTILOS_ICONO_UI) {
+    const b = el('button', `estilo-icono ${id}` + ((t.estilo_iconos || 'clasico') === id ? ' on' : ''));
+    b.title = `Iconos: ${nombre}`;
+    b.innerHTML = ESCUDO;
+    b.appendChild(el('span', '', nombre));
+    b.addEventListener('click', () => {
+      estilos.querySelectorAll('.estilo-icono').forEach((x) => x.classList.toggle('on', x === b));
+      cambiar('estilo_iconos', id);
+    });
+    estilos.appendChild(b);
+  }
+  iconosPropios(g, d);
+  const filaEstilos = el('div', 'ajuste');
+  filaEstilos.style.display = 'block';
+  filaEstilos.appendChild(el('span', '', 'Diseño'));
+  filaEstilos.appendChild(estilos);
+  g.appendChild(filaEstilos);
+  pintarMuestras();
+
+  // MARCO DE TU FOTO (como las decoraciones de perfil de Discord)
+  g = seccion('MARCO DE TU FOTO');
+  const marcos = el('div', 'marcos');
+  marcos.style.setProperty('--marco-c1', t.marco_color || t.acento || '#ff7a1a');
+  marcos.style.setProperty('--marco-c2', t.marco_color2 || '#ff3d7f');
+  const elegirMarco = (valor, tile) => {
+    marcos.querySelectorAll('.prev-marco').forEach((x) => x.classList.toggle('on', x === tile));
+    cambiar('marco', valor);
+  };
+  const tileMarco = (valor, nombre, tipo, imagen) => {
+    const tile = el('button', 'prev-marco' + ((t.marco || 'ninguno') === valor ? ' on' : ''));
+    tile.dataset.marco = tipo;
+    tile.title = nombre;
+    const foto = el('span', 'foto');
+    if (d.foto) { const f = el('img'); f.src = d.foto; foto.appendChild(f); }
+    const capa = el('span', 'marco');
+    if (imagen) capa.style.setProperty('--marco-imagen', `url("${imagen}")`);
+    foto.appendChild(capa);
+    tile.append(foto, el('span', 'nombre-marco', nombre));
+    tile.addEventListener('click', () => elegirMarco(valor, tile));
+    marcos.appendChild(tile);
+    return tile;
+  };
+  for (const [valor, nombre] of MARCOS_UI) tileMarco(valor, nombre, valor);
+  for (const m of d.marcos || []) {
+    const tile = tileMarco(`propio:${m.archivo}`, m.nombre || 'Tu marco', 'propio', `/marcos/${m.archivo}`);
+    const quitar = el('button', 'quitar', '✕');
+    quitar.title = 'Borrar este marco';
+    quitar.addEventListener('click', (e) => { e.stopPropagation(); enviar('marco_quitar', { archivo: m.archivo }); });
+    tile.appendChild(quitar);
+  }
+  const subirMarco = el('button', 'prev-marco subir-marco');
+  subirMarco.title = 'Subir tu propio marco: una imagen PNG, GIF, WebP o SVG con el centro transparente (los animados también valen)';
+  subirMarco.append(el('span', 'mas', '+'), el('span', 'nombre-marco', 'Subir marco'));
+  subirMarco.addEventListener('click', () => enviar('marco_subir'));
+  marcos.appendChild(subirMarco);
+  const filaMarcos = el('div', 'ajuste');
+  filaMarcos.style.display = 'block';
+  filaMarcos.appendChild(marcos);
+  g.appendChild(filaMarcos);
+  const pintarMarcos = () => {
+    marcos.style.setProperty('--marco-c1', t.marco_color || t.acento || '#ff7a1a');
+    marcos.style.setProperty('--marco-c2', t.marco_color2 || '#ff3d7f');
+  };
+  fila(g, 'Color del marco', colorConVolver(t.marco_color, t.acento || '#ff7a1a', 'Como el acento',
+    (v, f) => { cambiar('marco_color', v, f); pintarMarcos(); }), 'Para los marcos Anillo, Degradado, Neón, Sol, Chispas y Pulso');
+  fila(g, 'Segundo color', colorConVolver(t.marco_color2, '#ff3d7f', 'Rosa Solus',
+    (v, f) => { cambiar('marco_color2', v, f); pintarMarcos(); }), 'Para los marcos Degradado y Chispas');
+  const packsMarcos = el('div', 'packs-iconos');
+  const importarM = el('button', 'btn', 'Importar pack…');
+  importarM.title = 'Abrir un pack de marcos (.solusmarcos) que hayas descargado o te hayan pasado';
+  importarM.addEventListener('click', () => enviar('marcos_importar'));
+  const exportarM = el('button', 'btn', 'Exportar pack…');
+  exportarM.title = 'Guardar todos tus marcos en un archivo para compartirlos';
+  exportarM.addEventListener('click', () => enviar('marcos_exportar'));
+  packsMarcos.append(importarM, exportarM);
+  g.appendChild(packsMarcos);
+
+  // PESTAÑAS (estilo de la activa, indicador, ancho, color por web, animación y diseño propio)
+  g = seccion('PESTAÑAS');
+  fila(g, 'Estilo de la activa', opciones([['lleno', 'Llena'], ['subrayada', 'Subrayada'], ['borde', 'Borde'], ['flotante', 'Flotante'], ['texto', 'Texto']],
+    t.estilo_pestana || 'lleno', (v) => cambiar('estilo_pestana', v)), 'Cómo se distingue la pestaña que estás viendo');
+  fila(g, 'Indicador', opciones([['ninguno', 'No'], ['abajo', 'Abajo'], ['arriba', 'Arriba'], ['punto', 'Punto'], ['brillo', 'Brillo']],
+    t.indicador_pestana || 'ninguno', (v) => cambiar('indicador_pestana', v)), 'Una marca extra en la pestaña activa');
+  fila(g, 'Color del indicador', colorConVolver(t.color_indicador, t.acento || '#ff7a1a', 'Como el acento', (v, f) => cambiar('color_indicador', v, f)));
+  fila(g, 'Ancho', deslizador(t.ancho_pestana || 220, 120, 320, (v) => `${v} px`, (v, f) => cambiar('ancho_pestana', v, f)));
+  const porWeb = el('button', 'interruptor' + (t.color_por_web ? ' on' : ''));
+  porWeb.append(el('span', '', t.color_por_web ? 'Sí' : 'No'), el('i'));
+  porWeb.addEventListener('click', () => {
+    const v = !t.color_por_web;
+    cambiar('color_por_web', v);
+    porWeb.classList.toggle('on', v);
+    porWeb.querySelector('span').textContent = v ? 'Sí' : 'No';
+  });
+  fila(g, 'Color por web', porWeb, 'Cada pestaña se tiñe con un color propio de su web (siempre el mismo para la misma web)');
+  fila(g, 'Al abrir y cerrar', opciones([['normal', 'Normal'], ['rapida', 'Rápida'], ['rebote', 'Rebote'], ['ninguna', 'Sin animación']],
+    t.animacion_pestanas || 'normal', (v) => cambiar('animacion_pestanas', v)), 'Cómo aparecen y desaparecen las pestañas al abrirlas y cerrarlas');
+  // Diseño propio: una imagen para la activa y otra para las demás
+  for (const [cual, clave, nombre] of [['activa', 'piel_activa', 'Diseño: activa'], ['inactiva', 'piel_inactiva', 'Diseño: las demás']]) {
+    const caja_ = el('div', 'muestras');
+    const previa = el('span', 'piel-previa');
+    if (t[clave]) previa.style.backgroundImage = `url("/pestanas/${t[clave]}")`;
+    const subir = el('button', 'btn', t[clave] ? 'Cambiar…' : 'Subir…');
+    subir.title = 'Una imagen (PNG, GIF, WebP o SVG) que se estira al tamaño de la pestaña. Ideal: unos 220 × 32 px';
+    subir.addEventListener('click', () => enviar('piel_subir', { cual }));
+    caja_.append(previa, subir);
+    if (t[clave]) {
+      const quitar = el('button', 'btn', '↺');
+      quitar.title = 'Volver al diseño normal';
+      quitar.addEventListener('click', () => enviar('piel_quitar', { cual }));
+      caja_.appendChild(quitar);
+    }
+    fila(g, nombre, caja_, 'Sube tu propio diseño de pestaña');
+  }
+  const packsPieles = el('div', 'packs-iconos');
+  const importarP = el('button', 'btn', 'Importar diseño…');
+  importarP.title = 'Abrir un diseño de pestañas (.soluspestanas)';
+  importarP.addEventListener('click', () => enviar('pieles_importar'));
+  const exportarP = el('button', 'btn', 'Exportar diseño…');
+  exportarP.title = 'Guardar tus dos imágenes de pestaña en un archivo para compartirlas';
+  exportarP.addEventListener('click', () => enviar('pieles_exportar'));
+  packsPieles.append(importarP, exportarP);
+  g.appendChild(packsPieles);
+
+  // EFECTOS sobre la barra
+  g = seccion('EFECTOS');
+  let filasEfecto = [];
+  fila(g, 'Efecto', opciones([['ninguno', 'No'], ['nieve', 'Nieve'], ['chispas', 'Chispas'], ['luciernagas', 'Luciérnagas'], ['estrellas', 'Estrellas'], ['lluvia', 'Lluvia']],
+    t.efecto || 'ninguno', (v) => { cambiar('efecto', v); filasEfecto.forEach((f) => { f.style.display = v === 'ninguno' ? 'none' : ''; }); avisarTamano(); }),
+    'Partículas suaves sobre la parte de arriba de Solus. Se detienen solas cuando Solus no está al frente');
+  filasEfecto = [
+    fila(g, 'Cantidad', deslizador(t.efecto_cantidad || 50, 10, 150, (v) => `${v}`, (v, f) => cambiar('efecto_cantidad', v, f))),
+    fila(g, 'Velocidad', deslizador(Math.round((t.efecto_velocidad || 1) * 100), 25, 300, (v) => `${(v / 100).toFixed(2).replace(/\.?0+$/, '')}×`,
+      (v, f) => cambiar('efecto_velocidad', v / 100, f))),
+    fila(g, 'Color', colorConVolver(t.efecto_color, t.acento || '#ff7a1a', 'Automático', (v, f) => cambiar('efecto_color', v, f)),
+      'Automático: blanco para nieve y estrellas, el acento para lo demás'),
+  ];
+  if ((t.efecto || 'ninguno') === 'ninguno') filasEfecto.forEach((f) => { f.style.display = 'none'; });
+
+  // FORMAS
+  g = seccion('FORMAS');
+  fila(g, 'Esquinas', opciones([['rectas', 'Rectas'], ['redondeadas', 'Redondeadas'], ['capsula', 'Cápsula']],
+    t.esquinas || 'redondeadas', (v) => cambiar('esquinas', v)), 'Forma de pestañas, barra de direcciones y botones');
+
+  // BRILLOS
+  g = seccion('BRILLOS');
+  // Color del brillo: uno para todos los resplandores (vacío = cada uno brilla con el color de su pieza)
+  const brilloCaja = el('div', 'muestras');
+  const brillo = el('input', 'selector-color');
+  brillo.type = 'color';
+  brillo.value = t.color_brillo || t.acento || '#ff7a1a';
+  const brilloVolver = el('button', 'btn', 'Como su pieza');
+  brilloVolver.title = 'Que cada brillo tenga el color de su pieza';
+  brilloVolver.hidden = !t.color_brillo;
+  brillo.addEventListener('input', () => { brilloVolver.hidden = false; cambiar('color_brillo', brillo.value, false); });
+  brillo.addEventListener('change', () => cambiar('color_brillo', brillo.value));
+  brilloVolver.addEventListener('click', () => {
+    brilloVolver.hidden = true;
+    brillo.value = t.acento || '#ff7a1a';
+    cambiar('color_brillo', '');
+  });
+  brilloCaja.append(brilloVolver, brillo);
+  fila(g, 'Color del brillo', brilloCaja, 'El color de los resplandores (línea con brillo, barritas, puntito de descargas...)');
+  piezasAvanzadas(g, 'brillos', PIEZAS_BRILLO_UI, 'Brillo por pieza', t, cambiar,
+    (p) => t.color_brillo || (p === 'logo' ? null : (t.colores || {})[p]) || t.acento || '#ff7a1a',
+    t.color_brillo ? 'Sigue al color del brillo' : 'Sigue a su pieza');
+  fila(g, 'Iluminación de los grupos', deslizador(Math.round((t.brillo_grupos ?? 0.6) * 100), 0, 100, (v) => `${v} %`,
+    (v, final) => cambiar('brillo_grupos', v / 100, final)), 'Cuánto se iluminan los grupos de botones al pasar el ratón (0 = nada)');
+
+  // MIS TEMAS
+  g = seccion('MIS TEMAS');
+  const temas = el('div', 'temas');
+  (d.temas || []).forEach((tm, i) => {
+    const chip = el('div', 'chip-tema');
+    chip.title = `Poner el tema "${tm.nombre}"`;
+    const punto = el('span', 'punto');
+    punto.style.background = (tm.valores && tm.valores.acento) || '#ff7a1a';
+    const quitar = el('button', 'x2', '✕');
+    quitar.title = 'Borrar este tema';
+    quitar.addEventListener('click', (e) => { e.stopPropagation(); enviar('tema_quitar', { i }); });
+    chip.append(punto, el('span', '', tm.nombre), quitar);
+    chip.addEventListener('click', () => enviar('tema_aplicar', { i }));
+    temas.appendChild(chip);
+  });
+  if (!(d.temas || []).length) temas.appendChild(el('div', 'muted', 'Guarda tu combinación para volver a ella cuando quieras.'));
+  g.appendChild(temas);
+  const guardar = el('div', 'guardar-tema');
+  const nombre = el('input');
+  nombre.placeholder = 'Nombre para este tema';
+  nombre.maxLength = 40;
+  nombre.spellcheck = false;
+  const bGuardar = el('button', 'btn fuerte', 'Guardar');
+  const hacerGuardar = () => { if (nombre.value.trim()) enviar('tema_guardar', { nombre: nombre.value }); };
+  bGuardar.addEventListener('click', hacerGuardar);
+  nombre.addEventListener('keydown', (e) => { if (e.key === 'Enter') hacerGuardar(); });
+  guardar.append(nombre, bGuardar);
+  g.appendChild(guardar);
+
+  const pie = el('div', 'pie-ajustes');
+  const grupo = el('div', 'grupo-btn');
+  const importar = el('button', 'btn', 'Importar…');
+  importar.title = 'Abrir un archivo de tema (.solustema)';
+  importar.addEventListener('click', () => enviar('tema_importar'));
+  const exportar = el('button', 'btn', 'Exportar…');
+  exportar.title = 'Guardar el tema actual en un archivo para compartirlo';
+  exportar.addEventListener('click', () => enviar('tema_exportar'));
+  grupo.append(importar, exportar);
+  const restablecer = el('button', 'btn', 'Restablecer');
+  restablecer.title = 'Volver al tema de siempre de Solus';
+  restablecer.addEventListener('click', () => enviar('tema_restablecer'));
+  pie.append(grupo, restablecer);
+  panel.appendChild(pie);
+}
+
+// FONDOS: tu biblioteca de fondos, con su interruptor (apagado = sin fondo, solo el degradado)
+function dibujarFondos(panel, f) {
+  const titulo = el('div', 'seccion con-interruptor');
+  titulo.appendChild(el('span', '', 'FONDOS'));
+  const inter = el('button', 'interruptor' + (f.activo ? ' on' : ''));
+  inter.title = f.activo ? 'Apagar los fondos (se verá el degradado de Solus)' : 'Encender los fondos';
+  inter.appendChild(el('i'));
+  inter.addEventListener('click', () => enviar('fondo_activo', { valor: !f.activo }));
+  titulo.appendChild(inter);
+  panel.appendChild(titulo);
+
+  const grupo = el('div', 'ajustes' + (f.activo ? '' : ' fondos-apagados'));
+  const galeria = el('div', 'galeria');
+  f.lista.forEach((fondo, i) => {
+    const m = el('div', 'miniatura' + (fondo.elegido ? ' elegida' : ''));
+    m.title = fondo.existe ? fondo.nombre : `${fondo.nombre} (ya no está en tu PC)`;
+    if (!fondo.existe) {
+      m.appendChild(el('div', 'falta', 'No encontrado'));
+    } else {
+      // Siempre una imagen pequeña: la guardada, o una nueva que se hace una sola vez
+      const img = el('img');
+      img.draggable = false;
+      if (fondo.mini) img.src = `/miniaturas/${i}`;
+      else hacerMiniatura(i, fondo.video, img);
+      m.appendChild(img);
+      if (fondo.video) m.appendChild(el('span', 'tipo', 'VIDEO'));
+    }
+    const quitar = el('button', 'quitar', '✕');
+    quitar.title = 'Quitar de tus fondos (el archivo no se borra de tu PC)';
+    quitar.addEventListener('click', (e) => { e.stopPropagation(); enviar('fondo_quitar', { i }); });
+    m.appendChild(quitar);
+    if (fondo.existe) m.addEventListener('click', () => enviar('fondo_elegir', { i }));
+    galeria.appendChild(m);
+  });
+  // Última miniatura: añadir más
+  const anadir = el('div', 'miniatura anadir');
+  anadir.innerHTML = '<div><b>+</b>Añadir fondo</div>';
+  anadir.title = 'Imágenes, GIF o videos. Puedes elegir varios a la vez.';
+  anadir.addEventListener('click', () => enviar('fondo_anadir'));
+  galeria.appendChild(anadir);
+  grupo.appendChild(galeria);
+  panel.appendChild(grupo);
+  // La rueda del ratón mueve la tira de lado. En los extremos, deja que se mueva el panel
+  galeria.addEventListener('wheel', (e) => {
+    const paso = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const max = galeria.scrollWidth - galeria.clientWidth;
+    if (max <= 0) return;
+    if ((paso < 0 && galeria.scrollLeft <= 0) || (paso > 0 && galeria.scrollLeft >= max - 1)) return;
+    e.preventDefault();
+    galeria.scrollBy({ left: paso, behavior: 'instant' }); // Sin suavizado: si no, la rueda va a tirones
+  }, { passive: false });
+  // Que se vea el fondo elegido aunque esté al final de la tira
+  requestAnimationFrame(() => {
+    const sel = galeria.querySelector('.elegida');
+    if (sel) galeria.scrollLeft = sel.offsetLeft - galeria.clientWidth / 2 + sel.clientWidth / 2;
+  });
+}
+
+function dibujarPersonalizacion(d) {
+  const panel = el('div', 'personalizacion');
+  panel.style.maxHeight = `${Math.max(320, screen.availHeight - 110)}px`;
+  const cab = el('header');
+  cab.appendChild(el('h1', '', 'PERSONALIZACIÓN'));
+  const cerrar = el('button', 'cerrar');
+  cerrar.title = 'Cerrar (Esc)';
+  cerrar.innerHTML = '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+  cerrar.addEventListener('click', () => enviar('cerrar'));
+  cab.appendChild(cerrar);
+  panel.appendChild(cab);
+  // Pestañas: General (fondos, aspecto, páginas) y Tema (colores, letra, formas, brillos, tus temas)
+  const pestanas = el('div', 'pestanas-pers');
+  for (const [id, nombre] of [['general', 'General'], ['tema', 'Tema']]) {
+    const b = el('button', 'pest' + (pestanaPers === id ? ' on' : ''), nombre);
+    b.addEventListener('click', () => { if (pestanaPers !== id) { pestanaPers = id; menu.mostrar({ tipo: 'personalizacion', datos: d }); } });
+    pestanas.appendChild(b);
+  }
+  panel.appendChild(pestanas);
+  if (pestanaPers === 'tema') {
+    dibujarTema(panel, d);
+    caja.appendChild(panel);
+    return;
+  }
+  // IDIOMA (los nombres de cada idioma se ven siempre en su propio idioma)
+  panel.appendChild(el('div', 'seccion', 'IDIOMA'));
+  const filaIdioma = el('div', 'ajuste opciones');
+  filaIdioma.appendChild(el('span', '', 'Idioma de Solus'));
+  const elegirIdioma = el('div', 'elegir');
+  elegirIdioma.dataset.sinTraducir = '';
+  for (const { codigo, nombre } of Idioma.lista()) {
+    const b = el('button', 'btn' + (Idioma.actual === codigo ? ' on' : ''), nombre);
+    b.addEventListener('click', () => {
+      elegirIdioma.querySelectorAll('.btn').forEach((x) => x.classList.toggle('on', x === b));
+      Idioma.poner(codigo);
+      enviar('idioma', { valor: codigo });
+    });
+    elegirIdioma.appendChild(b);
+  }
+  filaIdioma.appendChild(elegirIdioma);
+  const grupoIdioma = el('div', 'ajustes');
+  grupoIdioma.appendChild(filaIdioma);
+  panel.appendChild(grupoIdioma);
+  dibujarFondos(panel, d.fondos || { activo: true, lista: [] });
+  for (const [titulo, ajustes] of [['ASPECTO', AJUSTES], ['PÁGINAS', AJUSTES_PAGINAS]]) {
+  const paginas = ajustes === AJUSTES_PAGINAS;
+  const transparencia = d.pag_transparencia !== false;
+  if (paginas) {
+    // PÁGINAS con su interruptor: fondo invisible encendido o apagado (los ajustes se recuerdan)
+    const cab = el('div', 'seccion con-interruptor');
+    cab.appendChild(el('span', '', titulo));
+    const inter = el('button', 'interruptor' + (transparencia ? ' on' : ''));
+    inter.title = transparencia
+      ? 'Fondo invisible encendido: las webs dejan ver tu fondo según los ajustes de abajo. Clic para apagarlo'
+      : 'Fondo invisible apagado: las webs se ven con su fondo de siempre. Tus ajustes se recuerdan';
+    inter.appendChild(el('i'));
+    inter.addEventListener('click', () => enviar('paginas_transparencia', { valor: !transparencia }));
+    cab.appendChild(inter);
+    panel.appendChild(cab);
+  } else {
+    panel.appendChild(el('div', 'seccion', titulo));
+  }
+
+  const grupo = el('div', 'ajustes' + (paginas && !transparencia ? ' fondos-apagados' : ''));
+  if (ajustes === AJUSTES_PAGINAS) {
+    // Tema que se pide a las webs. Las que tienen los dos temas cambian al instante.
+    const fila = el('div', 'ajuste opciones');
+    fila.appendChild(el('span', '', 'Tema'));
+    const elegir = el('div', 'elegir');
+    for (const [valor, nombre] of [['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Windows']]) {
+      const b = el('button', 'btn' + ((d.tema_paginas || 'auto') === valor ? ' on' : ''), nombre);
+      if (valor === 'auto') b.title = 'El mismo tema que tengas puesto en Windows';
+      b.addEventListener('click', () => {
+        elegir.querySelectorAll('.btn').forEach((x) => x.classList.toggle('on', x === b));
+        enviar('tema_paginas', { valor });
+      });
+      elegir.appendChild(b);
+    }
+    fila.appendChild(elegir);
+    grupo.appendChild(fila);
+  }
+  for (const [clave, nombre] of ajustes) {
+    const fila = el('div', 'ajuste');
+    fila.appendChild(el('span', '', nombre));
+    const previa = crearPrevia(clave, d.fondo);
+    fila.appendChild(previa);
+    const barra = el('input');
+    barra.type = 'range';
+    barra.min = 0; barra.max = 100; barra.step = 1;
+    barra.dataset.clave = clave;
+    const poner = (v) => {
+      barra.value = Math.round(v * 100);
+      barra.style.setProperty('--pct', `${barra.value}%`);
+      pintarPrevia(previa, clave, v);
+    };
+    poner(Math.min(1, Math.max(0, d[clave] || 0)));
+    barra.addEventListener('input', () => {
+      const v = barra.value / 100;
+      poner(v);
+      // Mientras arrastras: se aplica en vivo (sin escribir el archivo a cada instante)
+      const ahora = performance.now();
+      if (ahora - ultimoEnvio > 40) { ultimoEnvio = ahora; accion_ajuste(clave, v, false); }
+    });
+    barra.addEventListener('change', () => accion_ajuste(clave, barra.value / 100, true));
+    barra.ponerValor = poner;
+    fila.appendChild(barra);
+    grupo.appendChild(fila);
+  }
+  panel.appendChild(grupo);
+  }
+
+  const pie = el('div', 'pie-ajustes');
+  const restablecer = el('button', 'btn', 'Restablecer');
+  restablecer.addEventListener('click', () => enviar('restablecer_aspecto'));
+  pie.appendChild(restablecer);
+  panel.appendChild(pie);
+  caja.appendChild(panel);
+}
+
+function accion_ajuste(clave, valor, final) {
+  enviar('ajuste', { clave, valor, final });
+}
+
+// ---------------------------------------------------------------------
+//  Cookies: las que tienes guardadas, por espacio (general y cada cuenta) y por web
+// ---------------------------------------------------------------------
+const NOMBRES_WEB = {
+  'google.com': 'Google', 'youtube.com': 'YouTube', 'live.com': 'Microsoft', 'microsoft.com': 'Microsoft',
+  'microsoftonline.com': 'Microsoft', 'office.com': 'Microsoft Office', 'outlook.com': 'Outlook', 'xbox.com': 'Xbox',
+  'bing.com': 'Bing', 'github.com': 'GitHub', 'x.com': 'X (Twitter)', 'twitter.com': 'X (Twitter)',
+  'facebook.com': 'Facebook', 'instagram.com': 'Instagram', 'discord.com': 'Discord', 'reddit.com': 'Reddit',
+  'duckduckgo.com': 'DuckDuckGo', 'amazon.com': 'Amazon', 'netflix.com': 'Netflix', 'twitch.tv': 'Twitch',
+  'tiktok.com': 'TikTok', 'spotify.com': 'Spotify', 'steampowered.com': 'Steam', 'steamcommunity.com': 'Steam',
+  'wikipedia.org': 'Wikipedia', 'mercadolibre.com': 'Mercado Libre',
+};
+// Páginas donde puedes ver tus sesiones abiertas y cerrarlas (las que se conocen)
+const SESIONES = {
+  'google.com': 'https://myaccount.google.com/device-activity',
+  'youtube.com': 'https://myaccount.google.com/device-activity',
+  'live.com': 'https://account.live.com/Activity', 'microsoft.com': 'https://account.live.com/Activity',
+  'microsoftonline.com': 'https://account.live.com/Activity', 'office.com': 'https://account.live.com/Activity',
+  'outlook.com': 'https://account.live.com/Activity', 'xbox.com': 'https://account.live.com/Activity',
+  'github.com': 'https://github.com/settings/sessions',
+  'x.com': 'https://x.com/settings/sessions', 'twitter.com': 'https://x.com/settings/sessions',
+  'facebook.com': 'https://www.facebook.com/settings?tab=security',
+  'instagram.com': 'https://www.instagram.com/accounts/login_activity/',
+};
+let selCookies = new Set(); // claves "espacio|dominio|ruta|nombre"
+let abiertos = new Set();   // sitios desplegados
+let datosCookies = null;
+
+function baseDe(dominio) {
+  const partes = dominio.replace(/^\./, '').split('.');
+  if (partes.length <= 2) return partes.join('.');
+  const compuesto = partes[partes.length - 1].length === 2 && ['co', 'com', 'org', 'net', 'gob', 'gov', 'edu', 'ac'].includes(partes[partes.length - 2]);
+  return partes.slice(compuesto ? -3 : -2).join('.');
+}
+
+function caduca(c) {
+  if (c.expira < 0) return 'Se borra al cerrar Solus';
+  const dias = Math.round((c.expira * 1000 - Date.now()) / 86400000);
+  if (dias <= 0) return 'Caduca hoy';
+  if (dias > 365) return `Caduca en ${Math.round(dias / 365)} año(s)`;
+  return `Caduca en ${dias} día(s)`;
+}
+
+const claveCookie = (espacio, c) => `${espacio}|${c.dominio}|${c.ruta}|${c.nombre}`;
+
+function dibujarCookies(d) {
+  datosCookies = d;
+  const panel = el('div', 'cookies');
+  const cab = el('header');
+  cab.appendChild(el('h1', '', 'COOKIES'));
+  if (d.disponible && !d.privada) {
+    // Apagado (por defecto): al cerrar Solus se borran todas. Cambiarlo no borra nada ahora.
+    const conservar = el('button', 'interruptor' + (d.conservar ? ' on' : ''));
+    conservar.title = d.conservar
+      ? 'Tus cookies se conservan al cerrar Solus'
+      : 'Al cerrar Solus se borran todas las cookies, también las de tus cuentas';
+    conservar.append(el('span', '', 'Conservar al cerrar'), el('i'));
+    conservar.addEventListener('click', () => accion('conservar_cookies', { valor: !d.conservar }));
+    cab.appendChild(conservar);
+  }
+  const cerrar = el('button', 'cerrar');
+  cerrar.innerHTML = '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+  cerrar.addEventListener('click', () => enviar('cerrar'));
+  cab.appendChild(cerrar);
+  panel.appendChild(cab);
+
+  if (!d.disponible || d.privada) {
+    panel.appendChild(el('div', 'vacio muted', d.privada ? 'Las ventanas privadas no guardan cookies.' : 'Solo disponible en Windows.'));
+    caja.appendChild(panel);
+    return;
+  }
+  const buscador = el('label', 'buscador');
+  buscador.innerHTML = '<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>';
+  const input = el('input');
+  input.placeholder = 'Buscar una web';
+  input.value = window.__filtroCookies || '';
+  buscador.appendChild(input);
+  panel.appendChild(buscador);
+  const lista = el('div', 'lista-cookies');
+  panel.appendChild(lista);
+  const barra = el('div', 'barra-acciones');
+  const cuenta = el('span');
+  const abrir = el('button', 'btn', 'Abrir página');
+  const borrar = el('button', 'btn peligro', 'Borrar');
+  barra.append(cuenta, abrir, borrar);
+  panel.appendChild(barra);
+  caja.appendChild(panel);
+
+  // Agrupar: espacio → web → cookies
+  const grupos = [];
+  for (const esp of d.espacios || []) {
+    const porSitio = new Map();
+    for (const c of esp.cookies) {
+      const b = baseDe(c.dominio);
+      if (!porSitio.has(b)) porSitio.set(b, []);
+      porSitio.get(b).push(c);
+    }
+    grupos.push({ espacio: esp.espacio, sitios: [...porSitio.entries()].sort((a, b) => a[0].localeCompare(b[0])) });
+  }
+  grupos.sort((a, b) => (a.espacio === '' ? -1 : b.espacio === '' ? 1 : 0));
+
+  function seleccionadas() {
+    const out = [];
+    for (const g of grupos) for (const [, cs] of g.sitios) for (const c of cs) {
+      if (selCookies.has(claveCookie(g.espacio, c))) out.push({ espacio: g.espacio, ...c });
+    }
+    return out;
+  }
+
+  function actualizarBarra() {
+    const sel = seleccionadas();
+    const sitios = new Set(sel.map((c) => `${c.espacio}|${baseDe(c.dominio)}`));
+    cuenta.textContent = d.cargando ? 'Cargando…' : sel.length ? `${sel.length} seleccionada(s)` : 'Selecciona cookies o webs';
+    borrar.disabled = !sel.length;
+    abrir.disabled = sitios.size !== 1;
+    const unico = sitios.size === 1 ? [...sitios][0].split('|')[1] : '';
+    abrir.textContent = SESIONES[unico] ? 'Abrir y ver sesiones' : 'Abrir página';
+  }
+
+  function llenar() {
+    lista.innerHTML = '';
+    const q = input.value.trim().toLowerCase();
+    window.__filtroCookies = input.value;
+    let alguno = false;
+    for (const g of grupos) {
+      const sitios = g.sitios.filter(([b]) => !q || b.includes(q) || (NOMBRES_WEB[b] || '').toLowerCase().includes(q));
+      if (!sitios.length) continue;
+      alguno = true;
+      const cab = el('div', 'espacio');
+      if (g.espacio) {
+        const c = (d.cuentas || []).find((x) => x.id === g.espacio);
+        const mini = c && c.foto ? Object.assign(el('img', 'mini'), { src: c.foto }) : el('div', 'mini', '?');
+        if (!(c && c.foto)) mini.style.background = '#5a4a8a';
+        cab.append(mini, el('span', '', c ? `${c.nombre || c.correo || 'Cuenta'}${c.correo && c.nombre ? ' · ' + c.correo : ''}` : 'Cuenta'));
+      } else {
+        cab.appendChild(el('span', '', 'Espacio general'));
+      }
+      lista.appendChild(cab);
+      for (const [b, cs] of sitios) {
+        const llaveSitio = `${g.espacio}|${b}`;
+        const marcadas = cs.filter((c) => selCookies.has(claveCookie(g.espacio, c))).length;
+        const caja2 = el('div', 'sitio' + (marcadas ? ' sel' : '') + (abiertos.has(llaveSitio) ? ' abierto' : ''));
+        const cabeza = el('div', 'cabeza');
+        const marca = el('div', 'marca-sel' + (marcadas === cs.length ? ' on' : marcadas ? ' medio' : ''));
+        marca.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const todas = marcadas !== cs.length;
+          for (const c of cs) { const k = claveCookie(g.espacio, c); if (todas) selCookies.add(k); else selCookies.delete(k); }
+          llenar();
+        });
+        const nom = el('div', 'nombre-sitio');
+        nom.appendChild(el('div', '', NOMBRES_WEB[b] ? `${NOMBRES_WEB[b]} · ${b}` : b));
+        nom.appendChild(el('div', '', `${cs.length} cookie${cs.length === 1 ? '' : 's'}`));
+        const flecha = el('button', 'flecha', '›');
+        cabeza.append(marca, nom, flecha);
+        cabeza.addEventListener('click', () => {
+          if (abiertos.has(llaveSitio)) abiertos.delete(llaveSitio); else abiertos.add(llaveSitio);
+          llenar();
+        });
+        caja2.appendChild(cabeza);
+        const galletas = el('div', 'galletas');
+        for (const c of cs) {
+          const k = claveCookie(g.espacio, c);
+          const fila = el('div', 'galleta');
+          const m = el('div', 'marca-sel' + (selCookies.has(k) ? ' on' : ''));
+          m.addEventListener('click', () => { if (selCookies.has(k)) selCookies.delete(k); else selCookies.add(k); llenar(); });
+          const info = el('div', 'info');
+          info.appendChild(el('div', '', c.nombre || '(sin nombre)'));
+          info.appendChild(el('div', '', `${c.dominio}${c.ruta !== '/' ? c.ruta : ''} · ${caduca(c)}${c.solo_http ? ' · protegida' : ''}`));
+          fila.append(m, info);
+          galletas.appendChild(fila);
+        }
+        caja2.appendChild(galletas);
+        lista.appendChild(caja2);
+      }
+    }
+    if (!alguno) lista.appendChild(el('div', 'vacio muted', d.cargando ? 'Leyendo tus cookies…' : q ? 'No hay cookies de esa web.' : 'No tienes cookies guardadas.'));
+    actualizarBarra();
+  }
+
+  input.addEventListener('input', llenar);
+  borrar.addEventListener('click', () => {
+    const sel = seleccionadas().map((c) => ({ espacio: c.espacio, nombre: c.nombre, dominio: c.dominio, ruta: c.ruta }));
+    if (!sel.length) return;
+    if (borrar.dataset.confirmar !== '1') {
+      borrar.dataset.confirmar = '1';
+      borrar.textContent = `¿Borrar ${sel.length}?`;
+      return;
+    }
+    selCookies.clear();
+    accion('borrar_cookies', { lista: sel });
+  });
+  abrir.addEventListener('click', () => {
+    const sel = seleccionadas();
+    if (!sel.length) return;
+    const b = baseDe(sel[0].dominio);
+    const url = SESIONES[b] || `https://${sel[0].dominio.replace(/^\./, '')}/`;
+    accion('abrir_cookie', { espacio: sel[0].espacio, url });
+  });
+  llenar();
+}
+
+// ---------------------------------------------------------------------
+//  Lo que llama Rust
+// ---------------------------------------------------------------------
+window.menu = {
+  // Las descargas avanzan: se actualiza la lista sin redibujar el panel
+  descargas(d) { llenarDescargas(d.lista || []); },
+  // Panel cerrado: se borra su contenido para soltar imágenes y videos
+  vaciar() { caja.innerHTML = ''; cerrarContextual(); },
+  mostrar(carga) {
+    if (carga.idioma) Idioma.poner(carga.idioma); // (al redibujar desde el propio panel no viene: se queda el actual)
+    const tema = carga.tema;
+    if (tema) {
+      const r = document.documentElement.style;
+      r.setProperty('--acento', (tema.avanzado_colores && tema.colores && tema.colores.menus) || tema.acento);
+      r.setProperty('--alerta', tema.color_alerta || '#3de8ff');
+      r.setProperty('--fuente', `"${tema.fuente}", "Segoe UI", system-ui, sans-serif`);
+      const rgb = tema.rgb || {};
+      document.documentElement.classList.toggle('rgb', !!(rgb.acento || rgb.menus));
+      r.setProperty('--velocidad-rgb', `${(6 / (tema.velocidad_rgb || 1)).toFixed(2)}s`);
+    }
+    caja.innerHTML = '';
+    confirmarVaciado = false;
+    if (carga.tipo === 'escudo') dibujarEscudo(carga.datos || {});
+    else if (carga.tipo === 'rapidos') dibujarRapidos(carga.datos || { lista: [] });
+    else if (carga.tipo === 'lupa') dibujarLupa(carga.datos || { pestanas: [], cerradas: [], historial: [], ahora: 0 });
+    else if (carga.tipo === 'servicios') dibujarServicios(carga.datos || {});
+    else if (carga.tipo === 'personalizacion') dibujarPersonalizacion(carga.datos || {});
+    else if (carga.tipo === 'cookies') dibujarCookies(carga.datos || {});
+    else if (carga.tipo === 'cuentas') dibujarListaCuentas(carga.datos || { lista: [] });
+    else if (carga.tipo === 'descargas') dibujarDescargas(carga.datos || { lista: [] });
+    else if (carga.tipo === 'marcador') dibujarMarcador(carga.datos || {});
+    else if (carga.tipo === 'marcadores') dibujarMarcadores(carga.datos || { raiz: { hijos: [] } });
+    else if (carga.tipo === 'buscador') { soloSiguiente = false; dibujarBuscador(carga.datos || {}); }
+    else dibujarMenu(carga.items);
+    avisarTamano();
+  },
+  actualizar(datos) {
+    datosLupa = datos;
+    const input = document.querySelector('.buscador input');
+    llenarLupa(input ? input.value : '');
+  },
+  ponerAspecto(d) {
+    document.querySelectorAll('.ajuste input[type=range]').forEach((b) => b.ponerValor(d[b.dataset.clave] || 0));
+  },
+  ponerZoom(pct) {
+    const p = document.querySelector('.zoom .pct');
+    if (p) p.textContent = pct + '%';
+  },
+};
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') enviar('cerrar'); });
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+enviar('listo');
+</script>
+</body>
+</html>
