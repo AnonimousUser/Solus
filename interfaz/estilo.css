@@ -211,6 +211,12 @@ body.con-efectos #fila-pestanas, body.con-efectos #fila-barra { position: relati
 .pestana .x:hover { background: var(--hover); opacity: 1; }
 .pestana .x svg { width: 12px; height: 12px; }
 
+#insignia-version {
+  color: var(--texto-barra); background: var(--hover); border: 1px solid var(--acento);
+  padding: 2px 10px; border-radius: 999px; font: inherit; font-size: 11px; margin-right: 4px;
+  white-space: nowrap; cursor: pointer; align-self: center;
+}
+#insignia-version[hidden] { display: none; }
 #insignia-privada {
   color: var(--texto-barra); background: var(--hover);
   padding: 3px 10px; border-radius: 999px; font-size: 11px; margin-right: 4px;

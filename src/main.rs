@@ -7,6 +7,7 @@
 #![windows_subsystem = "windows"]
 #![recursion_limit = "256"] // El tema por defecto (json!) es grande
 
+mod actualizador;
 mod audio;
 mod bloqueo;
 mod config;
@@ -88,6 +89,7 @@ enum Ev {
     Descarga(Value), // Una descarga empezó, avanzó o cambió de estado
     Ecualizador(Vec<f32>), // Cómo suena Solus ahora mismo (franjas de graves a agudos, de 0 a 1)
     Enlace(String), // Un enlace de otro programa (Solus es tu navegador predeterminado)
+    Actualizacion(actualizador::Aviso), // Hay una versión nueva de Solus
 }
 
 struct Pestana {
@@ -157,6 +159,8 @@ struct App {
     dns_al_arrancar: bool,
     flotante: Option<Flotante>,
     rapidos_cerrar: Option<Instant>, // El ratón salió del acceso rápido: se cierra a esta hora // Ventanita con el video de una pestaña que dejaste (siempre encima) // Cómo arrancó el motor (SmartScreen solo cambia al reiniciar) // Ventanas nuevas que pidieron las páginas hace poco (freno) // Cuándo se creó la última vista escondida (se cierra sola si no contesta)
+    actualizacion: Option<actualizador::Aviso>, // Lo que se muestra en la barra sobre versiones nuevas
+    actualizar_solo: Arc<std::sync::atomic::AtomicBool>, // Interruptor del menú ⋯ (lo lee el hilo que busca)
     ultima_lectura_cuentas: Option<Instant>,
     transparentes_ya: bool, // Si las pestañas abiertas ya tienen la transparencia puesta
     bienvenida: bool,       // Se está viendo la bienvenida (primera vez): las páginas quedan escondidas
@@ -962,6 +966,10 @@ fn abrir_nueva_ventana(privada: bool) {
 }
 
 /// `reabierto` = Solus se reabre solo tras una caída del motor (no debe borrar tus cookies).
+fn carpeta_actualizacion() -> PathBuf {
+    config::carpeta_datos().with_file_name("actualizacion")
+}
+
 fn abrir_solus(privada: bool, reabierto: bool) {
     if let Ok(exe) = std::env::current_exe() {
         let mut cmd = std::process::Command::new(exe);
@@ -1602,7 +1610,20 @@ impl App {
     fn enviar_config(&self) {
         let datos = json!({ "config": self.config, "privada": self.privada });
         self.js(&format!("navegador.config({datos})"));
+        self.enviar_actualizacion();
         self.revisar_ecualizador();
+    }
+
+    /// El aviso de versión nueva (o de que Solus se acaba de actualizar), en la barra.
+    fn enviar_actualizacion(&self) {
+        use actualizador::Aviso::*;
+        let datos = match &self.actualizacion {
+            Some(Lista(v)) => json!({ "tipo": "lista", "version": v }),
+            Some(Disponible(v)) => json!({ "tipo": "disponible", "version": v }),
+            Some(Instalada(v)) => json!({ "tipo": "instalada", "version": v }),
+            None => Value::Null,
+        };
+        self.js(&format!("navegador.actualizacion({datos})"));
     }
 
     /// "Abrir con las pestañas de antes" (menú ⋯, apagado por defecto)
@@ -4563,6 +4584,30 @@ impl App {
                 self.enviar_config();
                 config::registrar(&format!("liberar pestañas sin usar = {}", !encendido));
             }
+            "actualizaciones" => {
+                let nuevo = !self.config["actualizaciones"]["automaticas"].as_bool().unwrap_or(true);
+                self.config["actualizaciones"]["automaticas"] = json!(nuevo);
+                self.actualizar_solo.store(nuevo, std::sync::atomic::Ordering::Relaxed);
+                config::guardar(&self.config);
+                self.enviar_config();
+                config::registrar(&format!("actualizar Solus solo = {nuevo}"));
+                if !self.privada {
+                    let p = self.proxy.clone();
+                    std::thread::spawn(move || {
+                        if let Some(a) = actualizador::buscar(&carpeta_actualizacion(), nuevo) {
+                            let _ = p.send_event(Ev::Actualizacion(a));
+                        }
+                    });
+                }
+            }
+            // Clic en el aviso: las novedades (o la descarga) en una pestaña nueva
+            "ver_actualizacion" => {
+                if matches!(self.actualizacion, Some(actualizador::Aviso::Instalada(_))) {
+                    self.actualizacion = None;
+                    self.enviar_actualizacion();
+                }
+                self.nueva_pestana(Some(actualizador::PAGINA.to_string()));
+            }
             "restaurar_pestanas" => {
                 let nuevo = !self.config["sesion"]["restaurar"].as_bool().unwrap_or(false);
                 self.config["sesion"]["restaurar"] = json!(nuevo);
@@ -5327,6 +5372,19 @@ fn main() {
     }
     config::esperar_cierre();
     let config = config::cargar();
+    let automaticas = config["actualizaciones"]["automaticas"].as_bool().unwrap_or(true);
+    // Una versión nueva ya descargada se instala ahora, antes de abrir nada, y Solus vuelve a abrirse
+    #[cfg(windows)]
+    if !privada && automaticas && !config::otras_abiertas() {
+        let exe = std::env::current_exe();
+        if actualizador::instalar_pendiente(&carpeta_actualizacion()) {
+            if let Ok(exe) = exe {
+                if std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn().is_ok() {
+                    return;
+                }
+            }
+        }
+    }
     let dir_interfaz = protocolo::carpeta_interfaz();
     let fondo = Arc::new(Mutex::new(ruta_fondo(&config)));
     protocolo::poner_biblioteca(lista_fondos(&mut config.clone()).iter().map(PathBuf::from).collect());
@@ -5510,6 +5568,8 @@ fn main() {
         dns_al_arrancar: true,
         flotante: None,
         rapidos_cerrar: None, // (se pone justo después, con la configuración ya cargada)
+        actualizacion: if privada { None } else { actualizador::recoger(&carpeta_actualizacion()) },
+        actualizar_solo: Arc::new(std::sync::atomic::AtomicBool::new(automaticas)),
         ultima_lectura_cuentas: None,
         transparentes_ya: false,
         bienvenida: false,
@@ -5544,6 +5604,19 @@ fn main() {
         ultimo_guardado_ventana: Instant::now(),
     };
     app.actualizar_rutas();
+    // Versiones nuevas: se mira al minuto de abrir y luego una vez al día (el hilo duerme el resto)
+    if !privada {
+        let (p, solo) = (app.proxy.clone(), app.actualizar_solo.clone());
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(60));
+            loop {
+                if let Some(a) = actualizador::buscar(&carpeta_actualizacion(), solo.load(std::sync::atomic::Ordering::Relaxed)) {
+                    let _ = p.send_event(Ev::Actualizacion(a));
+                }
+                std::thread::sleep(actualizador::CADA);
+            }
+        });
+    }
     app.transparentes_ya = app.transparentes();
     app.smartscreen_al_arrancar = app.config["privacidad"]["smartscreen"].as_bool().unwrap_or(false);
     app.dns_al_arrancar = app.config["privacidad"]["dns_cifrado"].as_bool().unwrap_or(true);
@@ -5816,6 +5889,10 @@ fn main() {
                 }
                 Ev::Limpio => app.limpiezas = app.limpiezas.saturating_sub(1),
                 Ev::Iconos => app.refrescar_marcadores(None),
+                Ev::Actualizacion(a) => {
+                    app.actualizacion = Some(a);
+                    app.enviar_actualizacion();
+                }
                 Ev::Descarga(d) => app.al_descarga(d),
                 Ev::Ecualizador(f) => {
                     let lista: Vec<String> = f.iter().map(|v| format!("{:.2}", v)).collect();

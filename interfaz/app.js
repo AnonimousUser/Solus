@@ -723,6 +723,7 @@ function alElegir(nombre, id) {
       return controlarVideo();
     case 'editar_config': return enviar('editar_config');
     case 'restaurar_pestanas': return enviar('restaurar_pestanas');
+    case 'actualizaciones': return enviar('actualizaciones');
     case 'liberar_pestanas': return enviar('liberar_pestanas');
     case 'video_flotante': return enviar('video_flotante');
     // Panel lateral a la derecha, justo debajo de la barra
@@ -799,6 +800,19 @@ const bienvenida = (() => {
 
 // ---------- Llamadas que llegan desde Rust ----------
 window.navegador = {
+  // Versión nueva: lista para instalarse, disponible para descargar, o recién instalada
+  actualizacion(a) {
+    const b = $('#insignia-version');
+    b.hidden = !a;
+    if (!a) return;
+    const [texto, ayuda] = {
+      lista: [`Solus ${a.version} al reabrir`, 'Se instalará la próxima vez que abras Solus. Clic para ver las novedades.'],
+      disponible: [`Solus ${a.version} disponible`, 'Hay una versión nueva. Clic para descargarla.'],
+      instalada: [`Solus actualizado a ${a.version}`, 'Clic para ver las novedades.'],
+    }[a.tipo];
+    b.textContent = texto;
+    b.title = ayuda;
+  },
   config(datos) {
     config = datos.config;
     Idioma.poner(config.idioma || 'en');
@@ -869,6 +883,7 @@ window.navegador = {
 
 // ---------- Eventos de la interfaz ----------
 $('#btn-mas').addEventListener('click', () => enviar('nueva_pestana'));
+$('#insignia-version').addEventListener('click', () => enviar('ver_actualizacion'));
 $('#btn-mas').addEventListener('contextmenu', (e) => {
   e.preventDefault();
   abrirMenu('mas', [
@@ -891,6 +906,8 @@ $('#btn-menu').addEventListener('click', (e) => {
     // Al dejar una pestaña con un video sonando, el video sigue en una ventanita siempre encima
     { id: 'video_flotante', texto: 'Video flotante', interruptor: true, encendido: !(config && config.pestanas && config.pestanas.video_flotante === false) },
     { id: 'liberar_pestanas', texto: 'Liberar pestañas sin usar', interruptor: true, encendido: !(config && config.pestanas && config.pestanas.liberar_minutos === 0) },
+    // Versiones nuevas: encendido, se instalan al reabrir Solus; apagado, solo avisa
+    { id: 'actualizaciones', texto: 'Actualizar Solus automáticamente', interruptor: true, encendido: !(config && config.actualizaciones && config.actualizaciones.automaticas === false) },
     { separador: true },
     ...(FORMULARIO_OPINIONES ? [{ id: 'opinion', texto: 'Enviar opinión' }] : []),
     { id: 'informacion', texto: 'Información' },

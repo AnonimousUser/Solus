@@ -66,7 +66,7 @@ Idioma.registrar('it', [
 /*descargas*/ "Annullato", "Solus è stato chiuso prima della fine", "Spazio su disco esaurito", "Nessun permesso per salvare in quella cartella", "Bloccato dalla sicurezza di Windows", "La connessione si è interrotta", "Il sito non ha permesso il download", "Impossibile seguire il download",
 /*menu*/ "Imposta Solus come browser predefinito",
 /*componentes*/ "Componenti diversi su ogni sito", "Ogni sito riceve processore, memoria, scheda grafica e disco inventati, diversi su ogni sito e in ogni sessione: così non possono collegare ciò che fai su un sito con ciò che fai su un altro.", "Tutti i siti ricevono lo stesso PC base e comune (8 core, 8 GB, grafica Intel). I tuoi componenti reali restano nascosti.",
-/*nota*/ "Colore della nota", "Invia un parere",
+/*nota*/ "Colore della nota", "Invia un parere", "Aggiorna Solus automaticamente", "Solus § alla riapertura", "Solus § disponibile", "Solus aggiornato a §", "Verrà installata alla prossima apertura di Solus. Clicca per vedere le novità.", "C'è una nuova versione. Clicca per scaricarla.", "Clicca per vedere le novità.",
 ], [
   [/^(\d+) veces$/, '$1 volte'],
   [/^(\d+) de (\d+)$/, '$1 di $2'],

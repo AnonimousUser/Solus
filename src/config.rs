@@ -47,6 +47,9 @@ pub fn por_defecto() -> Value {
             "liberar_minutos": 30,      // Una pestaña que no ves en este tiempo se libera de la memoria (0 = nunca)
             "video_flotante": true      // Al dejar una pestaña con un video sonando, sigue en una ventanita encima
         },
+        "actualizaciones": {
+            "automaticas": true         // true = Solus se actualiza solo y te avisa (menú ⋯); false = solo avisa
+        },
         "sesion": {
             "restaurar": false          // true = al abrir Solus vuelven las pestañas que tenías (menú ⋯)
         },

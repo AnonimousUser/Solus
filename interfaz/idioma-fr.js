@@ -66,7 +66,7 @@ Idioma.registrar('fr', [
 /*descargas*/ "Annulé", "Solus a été fermé avant la fin", "Plus d’espace sur le disque", "Pas l’autorisation d’enregistrer dans ce dossier", "Bloqué par la sécurité de Windows", "La connexion a été coupée", "Le site n’a pas autorisé le téléchargement", "Impossible de suivre le téléchargement",
 /*menu*/ "Faire de Solus le navigateur par défaut",
 /*componentes*/ "Composants différents sur chaque site", "Chaque site reçoit un processeur, une mémoire, une carte graphique et un disque inventés, différents sur chaque site et à chaque session : ainsi, ils ne peuvent pas relier ce que vous faites sur un site à ce que vous faites sur un autre.", "Tous les sites reçoivent le même PC basique et courant (8 cœurs, 8 Go, carte graphique Intel). Vos vrais composants restent cachés.",
-/*nota*/ "Couleur de la note", "Envoyer un avis",
+/*nota*/ "Couleur de la note", "Envoyer un avis", "Mettre à jour Solus automatiquement", "Solus § à la réouverture", "Solus § disponible", "Solus mis à jour vers §", "Elle sera installée à la prochaine ouverture de Solus. Cliquez pour voir les nouveautés.", "Une nouvelle version est disponible. Cliquez pour la télécharger.", "Cliquez pour voir les nouveautés.",
 ], [
   [/^(\d+) veces$/, '$1 fois'],
   [/^(\d+) de (\d+)$/, '$1 sur $2'],
