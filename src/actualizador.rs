@@ -1,8 +1,8 @@
 //  Actualizaciones de Solus.
 //
 //  Una vez al día se mira en GitHub si hay una versión nueva. Si la hay y las actualizaciones
-//  automáticas están encendidas, se descarga, se comprueba y se instala la PRÓXIMA vez que abras
-//  Solus (nunca a media sesión). Siempre se avisa: antes de instalar y después.
+//  automáticas están encendidas, se descarga, se comprueba y se instala al CERRAR Solus (nunca a
+//  media sesión). Siempre se avisa: antes de instalar y después.
 //
 //  Seguridad: solo se instala lo que va firmado con la clave de Solus (herramientas\firmar.ps1).
 //  Aunque alguien entrara en la cuenta de GitHub, sin la clave no puede colar un programa.
@@ -25,7 +25,9 @@ const CLAVE: &str = "45435331200000000a16844129bc03464ea2ed95950def8020d057f87f5
 /// Lo que hay que contarle al usuario.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Aviso {
-    /// Descargada y comprobada: se instala la próxima vez que abra Solus.
+    /// Se está descargando ahora.
+    Descargando(String),
+    /// Descargada y comprobada: se instala al cerrar Solus.
     Lista(String),
     /// Hay una nueva, pero no se instala sola (apagado, o no se puede aquí).
     Disponible(String),
@@ -154,7 +156,7 @@ fn se_puede_instalar() -> bool {
 }
 
 /// Mira en GitHub (y, si toca, descarga). Se llama desde un hilo aparte.
-pub fn buscar(trabajo: &Path, automaticas: bool) -> Option<Aviso> {
+pub fn buscar(trabajo: &Path, automaticas: bool, avisar: &dyn Fn(Aviso)) -> Option<Aviso> {
     std::fs::create_dir_all(trabajo).ok()?;
     let respuesta = trabajo.join("versiones.json");
     if !bajar(API, &respuesta) {
@@ -177,9 +179,12 @@ pub fn buscar(trabajo: &Path, automaticas: bool) -> Option<Aviso> {
         let _ = std::fs::remove_file(&ficha);
         return None;
     };
-    if !zip_correcto(&zip, &sha) && !(bajar(&url_zip, &zip) && zip_correcto(&zip, &sha)) {
-        let _ = std::fs::remove_file(&zip);
-        return disponible;
+    if !zip_correcto(&zip, &sha) {
+        avisar(Aviso::Descargando(nueva.version.clone()));
+        if !(bajar(&url_zip, &zip) && zip_correcto(&zip, &sha)) {
+            let _ = std::fs::remove_file(&zip);
+            return disponible;
+        }
     }
     std::fs::write(trabajo.join("lista.txt"), &nueva.version).ok()?;
     Some(Aviso::Lista(nueva.version))
@@ -233,7 +238,44 @@ fn reemplazar(nuevo: &Path, exe: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Al abrir Solus: si hay una versión descargada, se instala. Devuelve true si hay que volver a abrir.
+/// Si hay una versión descargada, la instala mostrando una ventanita que lo dice. Normalmente al
+/// cerrar Solus (`al_cerrar`); si no dio tiempo (apagón, otra ventana abierta), al abrirlo.
+/// Devuelve true si se instaló.
+#[cfg(windows)]
+pub fn instalar_avisando(trabajo: &Path, idioma: &str, al_cerrar: bool) -> bool {
+    use crate::ventana_aviso::mostrar_mientras;
+    let version = std::fs::read_to_string(trabajo.join("lista.txt")).unwrap_or_default();
+    let version = version.trim().to_string();
+    if !es_mas_nueva(&version, env!("CARGO_PKG_VERSION")) || !se_puede_instalar() {
+        return instalar_pendiente(trabajo); // Nada que instalar: sin ventana
+    }
+    let t = textos(idioma);
+    let carpeta = trabajo.to_path_buf();
+    let tarea = std::thread::spawn(move || instalar_pendiente(&carpeta));
+    // Se queda al menos un par de segundos: que dé tiempo a leerla
+    mostrar_mientras(&format!("{} {version}…", t[0]), t[if al_cerrar { 1 } else { 2 }],
+        Duration::from_millis(2500), || tarea.is_finished());
+    let bien = tarea.join().unwrap_or(false);
+    if bien && al_cerrar {
+        mostrar_mientras(&format!("{} {version}", t[3]), t[4], Duration::from_millis(2000), || true);
+    }
+    bien
+}
+
+/// [instalando, espera al cerrar, espera al abrir, hecho, detalle de hecho]
+fn textos(idioma: &str) -> [&'static str; 5] {
+    match idioma {
+        "es" => ["Actualizando Solus a la versión", "Solo tardará un momento. No apagues el PC.", "Se abrirá solo en un momento. No apagues el PC.", "Solus se actualizó a la versión", "La próxima vez se abrirá ya actualizado."],
+        "pt" => ["Atualizando o Solus para a versão", "Só vai levar um momento. Não desligue o PC.", "Ele abrirá sozinho em instantes. Não desligue o PC.", "O Solus foi atualizado para a versão", "Da próxima vez ele já abrirá atualizado."],
+        "fr" => ["Mise à jour de Solus vers la version", "Cela ne prendra qu’un instant. N’éteignez pas le PC.", "Il s’ouvrira tout seul dans un instant. N’éteignez pas le PC.", "Solus a été mis à jour vers la version", "La prochaine fois, il s’ouvrira déjà à jour."],
+        "de" => ["Solus wird aktualisiert auf Version", "Das dauert nur einen Moment. PC nicht ausschalten.", "Er öffnet sich gleich von selbst. PC nicht ausschalten.", "Solus wurde aktualisiert auf Version", "Beim nächsten Mal startet er schon aktualisiert."],
+        "it" => ["Aggiornamento di Solus alla versione", "Ci vorrà solo un momento. Non spegnere il PC.", "Si aprirà da solo tra un momento. Non spegnere il PC.", "Solus è stato aggiornato alla versione", "La prossima volta si aprirà già aggiornato."],
+        "ru" => ["Solus обновляется до версии", "Это займёт мгновение. Не выключайте ПК.", "Он сам откроется через мгновение. Не выключайте ПК.", "Solus обновлён до версии", "В следующий раз он откроется уже обновлённым."],
+        _ => ["Updating Solus to version", "This will only take a moment. Don't turn off your PC.", "It will open by itself in a moment. Don't turn off your PC.", "Solus was updated to version", "Next time it will open already updated."],
+    }
+}
+
+/// Instala la versión descargada. Devuelve true si se instaló.
 pub fn instalar_pendiente(trabajo: &Path) -> bool {
     std::env::current_exe().is_ok_and(|exe| instalar_en(trabajo, &exe))
 }
@@ -305,6 +347,17 @@ mod pruebas {
     fn ensayo_de_instalacion() {
         let base = PathBuf::from(std::env::var("SOLUS_ENSAYO").unwrap());
         assert!(instalar_en(&base.join("trabajo"), &base.join("instalado").join("Solus.exe")));
+    }
+
+    // Antes de publicar: ¿la ficha firmada vale para ese zip? (como lo comprobará Solus al descargarlo)
+    // SOLUS_FICHA=ruta de solus-actualizacion.txt, SOLUS_ZIP=ruta del zip, SOLUS_VERSION=0.5.1
+    #[test]
+    #[ignore]
+    fn comprueba_un_paquete_firmado() {
+        let ficha = std::fs::read_to_string(std::env::var("SOLUS_FICHA").unwrap()).unwrap();
+        let version = std::env::var("SOLUS_VERSION").unwrap();
+        let sha = leer_ficha(&ficha, &version).expect("la firma no vale");
+        assert!(zip_correcto(Path::new(&std::env::var("SOLUS_ZIP").unwrap()), &sha), "el zip no coincide con la ficha");
     }
 
     // Pregunta de verdad a GitHub y comprueba la 0.5 publicada, como lo haría una 0.4 (necesita internet)

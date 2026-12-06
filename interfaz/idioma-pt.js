@@ -66,7 +66,7 @@ Idioma.registrar('pt', [
 /*descargas*/ "Cancelado", "O Solus foi fechado antes de terminar", "Não há espaço no disco", "Sem permissão para salvar nessa pasta", "Bloqueado pela segurança do Windows", "A conexão caiu", "O site não permitiu o download", "Não foi possível acompanhar o download",
 /*menu*/ "Tornar o Solus o navegador padrão",
 /*componentes*/ "Componentes diferentes em cada site", "Cada site recebe um processador, memória, placa de vídeo e disco inventados, diferentes em cada site e em cada sessão: assim não conseguem ligar o que você faz em um site ao que faz em outro.", "Todos os sites recebem o mesmo PC básico e comum (8 núcleos, 8 GB, gráficos Intel). Seus componentes reais continuam ocultos.",
-/*nota*/ "Cor da nota", "Enviar opinião", "Atualizar o Solus automaticamente", "Solus § ao reabrir", "Solus § disponível", "Solus atualizado para §", "Será instalada na próxima vez que você abrir o Solus. Clique para ver as novidades.", "Há uma versão nova. Clique para baixá-la.", "Clique para ver as novidades.",
+/*nota*/ "Cor da nota", "Enviar opinião", "Atualizar o Solus automaticamente", "Solus § ao fechar", "Solus § disponível", "Solus atualizado para §", "Será instalada quando você fechar o Solus. Clique para ver as novidades.", "Há uma versão nova. Clique para baixá-la.", "Clique para ver as novidades.", "Baixando o Solus §…", "A nova versão está sendo baixada. Você pode continuar navegando.",
 ], [
   [/^(\d+) veces$/, '$1 vezes'],
   [/^(\d+) de (\d+)$/, '$1 de $2'],

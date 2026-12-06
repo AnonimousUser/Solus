@@ -9,7 +9,9 @@ use std::sync::Arc;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
     CallDevToolsProtocolMethodCompletedHandler, ClearBrowsingDataCompletedHandler,
-    ContainsFullScreenElementChangedEventHandler, CoreWebView2EnvironmentOptions,
+    ContainsFullScreenElementChangedEventHandler, ContextMenuRequestedEventHandler, CoreWebView2EnvironmentOptions,
+    CustomItemSelectedEventHandler, GetNonDefaultPermissionSettingsCompletedHandler, PermissionRequestedEventHandler,
+    SetPermissionStateCompletedHandler,
     CreateCoreWebView2EnvironmentCompletedHandler, DevToolsProtocolEventReceivedEventHandler, GetCookiesCompletedHandler,
     AddScriptToExecuteOnDocumentCreatedCompletedHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
     ProcessFailedEventHandler, TrySuspendCompletedHandler,
@@ -530,6 +532,167 @@ pub fn vigilar_pantalla_completa(vista: ICoreWebView2, aviso: Arc<dyn Fn(bool) +
         }));
         let mut ficha: i64 = 0;
         let _ = vista.add_ContainsFullScreenElementChanged(&manejador, &mut ficha);
+    }
+}
+
+/// Permisos de las páginas (micrófono, cámara, ubicación...): Solus decide en CADA petición y el
+/// motor no guarda la respuesta. Antes la guardaba en su perfil: tras el primer "no", negaba él solo
+/// sin volver a preguntar, y aunque lo permitieras en el escudo, el micrófono seguía sin funcionar.
+/// `decidir` recibe la clave del permiso ("microfono"...) y dice si se concede.
+pub fn vigilar_permisos(vista: &ICoreWebView2, decidir: Arc<dyn Fn(&'static str) -> bool + Send + Sync>) {
+    unsafe {
+        let manejador = PermissionRequestedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut tipo = COREWEBVIEW2_PERMISSION_KIND::default();
+            args.PermissionKind(&mut tipo)?;
+            let estado = match clave_permiso(tipo) {
+                None => COREWEBVIEW2_PERMISSION_STATE_ALLOW, // Reproducir video solo: no es un riesgo
+                Some(clave) if decidir(clave) => COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+                Some(_) => COREWEBVIEW2_PERMISSION_STATE_DENY,
+            };
+            if let Ok(a3) = args.cast::<ICoreWebView2PermissionRequestedEventArgs3>() {
+                let _ = a3.SetSavesInProfile(false);
+            }
+            args.SetState(estado)?;
+            Ok(())
+        }));
+        let mut ficha: i64 = 0;
+        let _ = vista.add_PermissionRequested(&manejador, &mut ficha);
+    }
+}
+
+/// Nombre que usa Solus (escudo, excepciones) para cada permiso. None = reproducción automática.
+fn clave_permiso(tipo: COREWEBVIEW2_PERMISSION_KIND) -> Option<&'static str> {
+    Some(match tipo {
+        COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY => return None,
+        COREWEBVIEW2_PERMISSION_KIND_CAMERA => "camara",
+        COREWEBVIEW2_PERMISSION_KIND_MICROPHONE => "microfono",
+        COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION => "ubicacion",
+        COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS => "notificaciones",
+        COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ => "portapapeles",
+        COREWEBVIEW2_PERMISSION_KIND_LOCAL_FONTS => "fuentes",
+        COREWEBVIEW2_PERMISSION_KIND_OTHER_SENSORS => "sensores",
+        COREWEBVIEW2_PERMISSION_KIND_MIDI_SYSTEM_EXCLUSIVE_MESSAGES => "midi",
+        COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS => "descargas",
+        COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE => "archivos",
+        COREWEBVIEW2_PERMISSION_KIND_WINDOW_MANAGEMENT => "ventanas",
+        _ => "otro",
+    })
+}
+
+/// Borra las respuestas a permisos que el motor guardó en su perfil (las de antes de arreglarlo).
+/// Así cada web vuelve a preguntar y decide Solus.
+pub fn olvidar_permisos_guardados(vista: &ICoreWebView2) {
+    unsafe {
+        let Ok(perfil) = vista
+            .cast::<ICoreWebView2_13>()
+            .and_then(|v| v.Profile())
+            .and_then(|p| p.cast::<ICoreWebView2Profile4>())
+        else {
+            return;
+        };
+        let p2 = perfil.clone();
+        let listo = GetNonDefaultPermissionSettingsCompletedHandler::create(Box::new(move |_, lista| {
+            let Some(lista) = lista else { return Ok(()) };
+            let mut total = 0u32;
+            lista.Count(&mut total)?;
+            let mut borrados = 0;
+            for i in 0..total {
+                let Ok(ajuste) = lista.GetValueAtIndex(i) else { continue };
+                let mut tipo = COREWEBVIEW2_PERMISSION_KIND::default();
+                let mut origen = PWSTR::null();
+                if ajuste.PermissionKind(&mut tipo).is_err() || ajuste.PermissionOrigin(&mut origen).is_err() {
+                    continue;
+                }
+                let origen = take_pwstr(origen);
+                let hecho = SetPermissionStateCompletedHandler::create(Box::new(|_| Ok(())));
+                if p2
+                    .SetPermissionState(tipo, &HSTRING::from(origen), COREWEBVIEW2_PERMISSION_STATE_DEFAULT, &hecho)
+                    .is_ok()
+                {
+                    borrados += 1;
+                }
+            }
+            if borrados > 0 {
+                crate::config::registrar(&format!("permisos guardados por el motor: {borrados} borrados (ahora decide Solus)"));
+            }
+            Ok(())
+        }));
+        let _ = perfil.GetNonDefaultPermissionSettings(&listo);
+    }
+}
+
+/// Idioma de Solus para la opción propia del clic derecho ("en", "es"...). Lo pone main.rs.
+pub static IDIOMA: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
+
+fn texto_segundo_plano() -> &'static str {
+    match IDIOMA.read().map(|i| i.clone()).unwrap_or_default().as_str() {
+        "es" => "Abrir vínculo en segundo plano",
+        "pt" => "Abrir link em segundo plano",
+        "fr" => "Ouvrir le lien en arrière-plan",
+        "de" => "Link im Hintergrund öffnen",
+        "it" => "Apri link in background",
+        "ru" => "Открыть ссылку в фоне",
+        _ => "Open link in background",
+    }
+}
+
+/// Clic derecho sobre un enlace: añade "Abrir vínculo en segundo plano", justo debajo de
+/// "Abrir vínculo en una nueva ventana". Abre el enlace en una pestaña nueva sin dejar de ver esta.
+pub fn menu_segundo_plano(vista: &ICoreWebView2, abrir: Arc<dyn Fn(String) + Send + Sync>) {
+    unsafe {
+        let Ok(v11) = vista.cast::<ICoreWebView2_11>() else { return };
+        let Ok(entorno) = vista
+            .cast::<ICoreWebView2_2>()
+            .and_then(|v| v.Environment())
+            .and_then(|e| e.cast::<ICoreWebView2Environment9>())
+        else {
+            return;
+        };
+        let manejador = ContextMenuRequestedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let destino = args.ContextMenuTarget()?;
+            let mut tiene = windows::core::BOOL::default();
+            destino.HasLinkUri(&mut tiene)?;
+            if !tiene.as_bool() {
+                return Ok(());
+            }
+            let mut p = PWSTR::null();
+            destino.LinkUri(&mut p)?;
+            let enlace = take_pwstr(p);
+            if !enlace.starts_with("http") {
+                return Ok(());
+            }
+            let opcion = entorno.CreateContextMenuItem(
+                &HSTRING::from(texto_segundo_plano()),
+                None::<&windows::Win32::System::Com::IStream>,
+                COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND,
+            )?;
+            let abrir = abrir.clone();
+            let al_elegir = CustomItemSelectedEventHandler::create(Box::new(move |_, _| {
+                abrir(enlace.clone());
+                Ok(())
+            }));
+            let mut ficha: i64 = 0;
+            opcion.add_CustomItemSelected(&al_elegir, &mut ficha)?;
+            // Debajo de "Abrir vínculo en una nueva ventana" (si no está, arriba del todo)
+            let lista = args.MenuItems()?;
+            let mut total = 0u32;
+            lista.Count(&mut total)?;
+            let mut sitio = 0;
+            for i in 0..total {
+                let Ok(item) = lista.GetValueAtIndex(i) else { continue };
+                let mut nombre = PWSTR::null();
+                if item.Name(&mut nombre).is_ok() && take_pwstr(nombre) == "openLinkInNewWindow" {
+                    sitio = i + 1;
+                    break;
+                }
+            }
+            lista.InsertValueAtIndex(sitio, &opcion)?;
+            Ok(())
+        }));
+        let mut ficha: i64 = 0;
+        let _ = v11.add_ContextMenuRequested(&manejador, &mut ficha);
     }
 }
 

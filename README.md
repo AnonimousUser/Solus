@@ -14,7 +14,7 @@ A lightweight, private browser for Windows (beta), written in Rust on top of Mic
 
 ## Updates
 
-Once a day Solus asks GitHub whether there is a newer version. By default it downloads it, checks its signature and installs it the next time you open Solus, telling you before and after. Turn it off in the ⋯ menu (*Update Solus automatically*): then it only tells you.
+Once a day Solus asks GitHub whether there is a newer version. By default it downloads it, checks its signature and installs it when you close Solus, telling you before and after. Turn it off in the ⋯ menu (*Update Solus automatically*): then it only tells you.
 
 Releases are signed with `herramientas/firmar.ps1`; the private key is never in this repository.
 

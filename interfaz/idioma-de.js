@@ -66,7 +66,7 @@ Idioma.registrar('de', [
 /*descargas*/ "Abgebrochen", "Solus wurde vor dem Ende geschlossen", "Kein Speicherplatz mehr auf dem Datenträger", "Keine Berechtigung, in diesem Ordner zu speichern", "Von der Windows-Sicherheit blockiert", "Die Verbindung wurde unterbrochen", "Die Website hat den Download nicht erlaubt", "Der Download konnte nicht verfolgt werden",
 /*menu*/ "Solus als Standardbrowser festlegen",
 /*componentes*/ "Andere Komponenten auf jeder Website", "Jede Website erhält einen erfundenen Prozessor, Speicher, Grafikkarte und Festplatte, auf jeder Website und in jeder Sitzung anders: So können sie nicht verknüpfen, was du auf einer Website und auf einer anderen tust.", "Alle Websites erhalten denselben einfachen, gängigen PC (8 Kerne, 8 GB, Intel-Grafik). Deine echten Komponenten bleiben verborgen.",
-/*nota*/ "Farbe der Notiz", "Feedback senden", "Solus automatisch aktualisieren", "Solus § beim nächsten Start", "Solus § verfügbar", "Solus auf § aktualisiert", "Wird beim nächsten Öffnen von Solus installiert. Klicken, um die Neuerungen zu sehen.", "Es gibt eine neue Version. Zum Herunterladen klicken.", "Klicken, um die Neuerungen zu sehen.",
+/*nota*/ "Farbe der Notiz", "Feedback senden", "Solus automatisch aktualisieren", "Solus § beim Schließen", "Solus § verfügbar", "Solus auf § aktualisiert", "Wird beim Schließen von Solus installiert. Klicken, um die Neuerungen zu sehen.", "Es gibt eine neue Version. Zum Herunterladen klicken.", "Klicken, um die Neuerungen zu sehen.", "Solus § wird heruntergeladen…", "Die neue Version wird heruntergeladen. Du kannst weitersurfen.",
 ], [
   [/^(\d+) veces$/, '$1 Mal'],
   [/^(\d+) de (\d+)$/, '$1 von $2'],

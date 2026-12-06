@@ -360,12 +360,14 @@
     "Enviar opinión": "Send feedback",
     // Actualizaciones (5 dic)
     "Actualizar Solus automáticamente": "Update Solus automatically",
-    "Solus § al reabrir": "Solus § on next start",
+    "Solus § al cerrar": "Solus § on close",
     "Solus § disponible": "Solus § available",
     "Solus actualizado a §": "Solus updated to §",
-    "Se instalará la próxima vez que abras Solus. Clic para ver las novedades.": "It will be installed the next time you open Solus. Click to see what's new.",
+    "Se instalará cuando cierres Solus. Clic para ver las novedades.": "It will be installed when you close Solus. Click to see what's new.",
     "Hay una versión nueva. Clic para descargarla.": "There is a new version. Click to download it.",
     "Clic para ver las novedades.": "Click to see what's new.",
+    "Descargando Solus §…": "Downloading Solus §…",
+    "Se está descargando la versión nueva. Puedes seguir navegando.": "The new version is downloading. You can keep browsing.",
   };
   // Huecos que solo pueden ser números (así no se cuelan en frases normales)
   const NUMEROS_EN = [

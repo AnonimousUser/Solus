@@ -17,6 +17,8 @@ mod cuentas;
 mod historial;
 mod peligro;
 mod sesion;
+#[cfg(windows)]
+mod ventana_aviso;
 mod iconos;
 mod marcadores;
 mod pinboards;
@@ -36,7 +38,7 @@ use tao::dpi::{LogicalPosition, LogicalSize, PhysicalPosition};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget};
 use tao::window::{Icon, ResizeDirection, Window, WindowBuilder};
-use wry::{NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse, Rect, WebContext, WebView, WebViewBuilder};
+use wry::{NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder};
 
 const ESQUEMA: &str = "nav";
 #[cfg(windows)]
@@ -65,6 +67,8 @@ enum Ev {
     Titulo(u32, String),
     Carga(u32, bool, String),
     AbrirEnPestana(u32, String),
+    #[cfg_attr(not(windows), allow(dead_code))]
+    AbrirEnFondo(u32, String), // Clic derecho > "Abrir vínculo en segundo plano"
     Atajo(u32, String),
     #[cfg_attr(not(windows), allow(dead_code))]
     Bloqueado, // El escudo bloqueó algo
@@ -203,6 +207,10 @@ struct App {
 //  Utilidades
 // ---------------------------------------------------------------------
 
+/// Tope en el disco para cada caché del motor: la de las webs (imágenes, scripts...) y la del código
+/// que el motor ya dejó preparado. Sin tope llegaron a 343 y 284 MB (medido el 5 dic).
+const CACHE_DISCO: u64 = 100 * 1024 * 1024;
+
 /// Argumentos para el motor: menos conexiones de fondo = más privacidad.
 fn argumentos_motor(cfg: &Value) -> String {
     let mut desactivar = vec!["msWebOOUI", "msPdfOOUI"];
@@ -211,7 +219,7 @@ fn argumentos_motor(cfg: &Value) -> String {
     }
     let mut args = format!(
         "--disable-features={} --disable-background-networking --disable-sync \
-         --disable-domain-reliability --no-pings",
+         --disable-domain-reliability --no-pings --disk-cache-size={CACHE_DISCO}",
         desactivar.join(",")
     );
     if cfg["privacidad"]["webrtc_privado"].as_bool().unwrap_or(true) {
@@ -938,6 +946,15 @@ const SCRIPT_CATALOGO: &str = r#"(function(){
 
 /// Número especial para la vista escondida que lee el catálogo de Google.
 const ID_CATALOGO: u32 = u32::MAX - 1;
+
+/// ¿Toca leer el catálogo de apps de Google? Como mucho una vez por semana, salga bien o mal.
+/// `fecha` = última lectura buena, `intento` = último intento (segundos desde 1970; 0 = nunca).
+/// Una hora "del futuro" (cambió el reloj del PC) no cuenta: así no bloquea las lecturas.
+fn toca_catalogo(fecha: u64, intento: u64, ahora: u64) -> bool {
+    const SEMANA: u64 = 7 * 86400;
+    let ultima = [fecha, intento].into_iter().filter(|&t| t <= ahora).max().unwrap_or(0);
+    ahora - ultima >= SEMANA
+}
 /// Número especial para las vistas escondidas que leen cookies de una cuenta.
 #[cfg_attr(not(windows), allow(dead_code))]
 const ID_COOKIES: u32 = u32::MAX - 2;
@@ -1614,10 +1631,26 @@ impl App {
         self.revisar_ecualizador();
     }
 
+    /// Al cerrar la última ventana: si hay una versión nueva descargada, se instala ahora.
+    fn instalar_al_salir(&mut self) {
+        #[cfg(windows)]
+        if !self.privada && self.config["actualizaciones"]["automaticas"].as_bool().unwrap_or(true)
+            && carpeta_actualizacion().join("lista.txt").exists() && !config::otras_abiertas()
+        {
+            // Solus ya se está cerrando: fuera las páginas (que no siga sonando nada) y la ventana
+            self.ocultar_menu();
+            self.ventana.set_visible(false);
+            self.flotante = None;
+            self.pestanas.clear();
+            actualizador::instalar_avisando(&carpeta_actualizacion(), self.config["idioma"].as_str().unwrap_or("en"), true);
+        }
+    }
+
     /// El aviso de versión nueva (o de que Solus se acaba de actualizar), en la barra.
     fn enviar_actualizacion(&self) {
         use actualizador::Aviso::*;
         let datos = match &self.actualizacion {
+            Some(Descargando(v)) => json!({ "tipo": "descargando", "version": v }),
             Some(Lista(v)) => json!({ "tipo": "lista", "version": v }),
             Some(Disponible(v)) => json!({ "tipo": "disponible", "version": v }),
             Some(Instalada(v)) => json!({ "tipo": "instalada", "version": v }),
@@ -1972,32 +2005,6 @@ impl App {
             .with_asynchronous_custom_protocol("pin".into(), move |_, req, resp| {
                 protocolo::manejar_pin(&dir_pin, &pins, req, resp)
             })
-            // Permisos: NUNCA se conceden solos. Se niegan y el escudo te avisa.
-            .with_permission_handler(move |tipo| {
-                let clave = match tipo {
-                    PermissionKind::Autoplay => return PermissionResponse::Allow, // reproducir video no es un riesgo
-                    PermissionKind::Camera => "camara",
-                    PermissionKind::Microphone => "microfono",
-                    PermissionKind::Geolocation => "ubicacion",
-                    PermissionKind::Notifications => "notificaciones",
-                    PermissionKind::ClipboardRead => "portapapeles",
-                    PermissionKind::LocalFonts => "fuentes",
-                    PermissionKind::Sensors => "sensores",
-                    PermissionKind::Midi => "midi",
-                    PermissionKind::AutomaticDownloads => "descargas",
-                    PermissionKind::FileSystemAccess => "archivos",
-                    PermissionKind::WindowManagement => "ventanas",
-                    _ => "otro",
-                };
-                if bloqueo.permiso(id, clave) {
-                    PermissionResponse::Allow
-                } else {
-                    if let Ok(p) = p5.lock() {
-                        let _ = p.send_event(Ev::Permiso);
-                    }
-                    PermissionResponse::Deny
-                }
-            })
             .build_as_child(&self.ventana);
         let vista = match vista {
             Ok(v) => {
@@ -2039,6 +2046,18 @@ impl App {
                 motor::ocultar_en_trabajadores(&vista.webview(), script);
             }
             motor::vigilar(vista.webview(), aviso_caida(&self.proxy, id));
+            // Permisos: NUNCA se conceden solos. Se niegan, el escudo te avisa y, si los permites ahí,
+            // la siguiente petición se concede (el motor ya no guarda el "no" por su cuenta)
+            motor::olvidar_permisos_guardados(&vista.webview());
+            motor::vigilar_permisos(&vista.webview(), Arc::new(move |clave| {
+                if bloqueo.permiso(id, clave) {
+                    return true;
+                }
+                if let Ok(p) = p5.lock() {
+                    let _ = p.send_event(Ev::Permiso);
+                }
+                false
+            }));
             // Las descargas las lleva Solus (panel de descargas), no la ventanita de Edge
             if id < ID_LISTA_CUENTAS {
                 let p = Mutex::new(self.proxy.clone());
@@ -2066,6 +2085,18 @@ impl App {
                     }
                 }),
             );
+            // Clic derecho sobre un enlace: "Abrir vínculo en segundo plano"
+            if id < ID_LISTA_CUENTAS {
+                if let Ok(mut i) = motor::IDIOMA.write() {
+                    *i = config["idioma"].as_str().unwrap_or("en").to_string();
+                }
+                let fondo_proxy = Mutex::new(self.proxy.clone());
+                motor::menu_segundo_plano(&vista.webview(), Arc::new(move |url| {
+                    if let Ok(p) = fondo_proxy.lock() {
+                        let _ = p.send_event(Ev::AbrirEnFondo(id, url));
+                    }
+                }));
+            }
         }
         // Ahora sí: la primera petición de la pestaña ya pasa por el escudo, lleva la señal GPC
         // y la firma común (antes salía sin ellas, porque la carga empezaba antes de engancharlo)
@@ -2079,6 +2110,11 @@ impl App {
 
     /// Pestaña nueva, opcionalmente dentro del contenedor de una cuenta.
     fn nueva_pestana_en(&mut self, url: Option<String>, cuenta: Option<String>) {
+        self.nueva_pestana_con(url, cuenta, true);
+    }
+
+    /// `al_frente` = false: la pestaña se abre y carga detrás; sigues viendo la que tenías.
+    fn nueva_pestana_con(&mut self, url: Option<String>, cuenta: Option<String>, al_frente: bool) {
         // Un enlace trampa que se abre en pestaña nueva: directo a la web de verdad
         let url = match url {
             Some(u) if self.config["privacidad"]["limpiar_enlaces"].as_bool().unwrap_or(true) => {
@@ -2100,7 +2136,12 @@ impl App {
         let vista = url.as_deref().and_then(|u| self.crear_vista(id, u, cuenta.as_deref()));
         let url = url.unwrap_or_default();
         self.pestanas.push(Pestana { id, url, titulo: String::new(), cargando: vista.is_some(), zoom: 1.0, vista, cuenta, reemplazo: None, cuenta_anterior: None, oculta_desde: None, dormida: false, color_fondo: String::new(), forzar_cuenta: false });
-        self.activar(id);
+        if al_frente {
+            self.activar(id);
+        } else {
+            self.aligerar_escondidas(); // Cuenta como escondida desde ya (se duerme y libera como las demás)
+            self.enviar_estado();
+        }
     }
 
     /// ¿Cada cuenta en su propio espacio aislado? (por defecto no: un solo espacio para todas)
@@ -2378,9 +2419,9 @@ impl App {
     }
 
     /// Cuánto tiempo sin ver una pestaña para liberarla (menú ⋯ > "Liberar pestañas sin usar").
-    /// None = nunca. Por defecto, 30 minutos.
+    /// None = nunca. Por defecto, 15 minutos (config::LIBERAR_MINUTOS).
     fn tiempo_liberar(&self) -> Option<Duration> {
-        let m = self.config["pestanas"]["liberar_minutos"].as_u64().unwrap_or(30);
+        let m = self.config["pestanas"]["liberar_minutos"].as_u64().unwrap_or(config::LIBERAR_MINUTOS);
         (m > 0).then(|| Duration::from_secs(m.max(5) * 60))
     }
 
@@ -3029,6 +3070,10 @@ impl App {
         }
         self.config["idioma"] = json!(codigo);
         config::guardar(&self.config);
+        #[cfg(windows)]
+        if let Ok(mut i) = motor::IDIOMA.write() {
+            *i = codigo.to_string(); // El clic derecho de las páginas, en el idioma nuevo
+        }
         self.enviar_config();
         config::registrar(&format!("idioma = {codigo}"));
     }
@@ -4579,7 +4624,7 @@ impl App {
             }
             "liberar_pestanas" => {
                 let encendido = self.tiempo_liberar().is_some();
-                self.config["pestanas"]["liberar_minutos"] = json!(if encendido { 0 } else { 30 });
+                self.config["pestanas"]["liberar_minutos"] = json!(if encendido { 0 } else { config::LIBERAR_MINUTOS });
                 config::guardar(&self.config);
                 self.enviar_config();
                 config::registrar(&format!("liberar pestañas sin usar = {}", !encendido));
@@ -4594,8 +4639,9 @@ impl App {
                 if !self.privada {
                     let p = self.proxy.clone();
                     std::thread::spawn(move || {
-                        if let Some(a) = actualizador::buscar(&carpeta_actualizacion(), nuevo) {
-                            let _ = p.send_event(Ev::Actualizacion(a));
+                        let avisar = |a| { let _ = p.send_event(Ev::Actualizacion(a)); };
+                        if let Some(a) = actualizador::buscar(&carpeta_actualizacion(), nuevo, &avisar) {
+                            avisar(a);
                         }
                     });
                 }
@@ -5207,12 +5253,20 @@ impl App {
         let espacio = self.separadas().then(|| cuenta.clone()); // Espacio único: la vista escondida va en el general
         let ahora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         let fecha = self.config["catalogo_google"]["fecha"].as_u64().unwrap_or(0);
-        if ahora.saturating_sub(fecha) < 7 * 86400 {
+        let intento = self.config["catalogo_google"]["intento"].as_u64().unwrap_or(0);
+        if !toca_catalogo(fecha, intento, ahora) {
             return;
         }
         self.catalogo_intentado = true;
         if let Some(v) = self.crear_vista(ID_CATALOGO, "https://ogs.google.com/u/0/widget/app?hl=es", espacio.as_deref()) {
             config::registrar("leyendo el catálogo de apps de Google");
+            // Se anota el intento: si Google no contesta bien, no se vuelve a probar hasta dentro de una semana
+            // (antes se repetía en cada sesión, con una vista escondida viva unos 20 segundos)
+            if !self.config["catalogo_google"].is_object() {
+                self.config["catalogo_google"] = json!({});
+            }
+            self.config["catalogo_google"]["intento"] = json!(ahora);
+            config::guardar(&self.config);
             self.lector_catalogo = Some((espacio, v));
             self.lectores_desde = Some(Instant::now());
         }
@@ -5373,11 +5427,11 @@ fn main() {
     config::esperar_cierre();
     let config = config::cargar();
     let automaticas = config["actualizaciones"]["automaticas"].as_bool().unwrap_or(true);
-    // Una versión nueva ya descargada se instala ahora, antes de abrir nada, y Solus vuelve a abrirse
+    // Normalmente se instala al cerrar. Si quedó pendiente (apagón...), ahora, y Solus vuelve a abrirse
     #[cfg(windows)]
     if !privada && automaticas && !config::otras_abiertas() {
         let exe = std::env::current_exe();
-        if actualizador::instalar_pendiente(&carpeta_actualizacion()) {
+        if actualizador::instalar_avisando(&carpeta_actualizacion(), config["idioma"].as_str().unwrap_or("en"), false) {
             if let Ok(exe) = exe {
                 if std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn().is_ok() {
                     return;
@@ -5610,8 +5664,9 @@ fn main() {
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(60));
             loop {
-                if let Some(a) = actualizador::buscar(&carpeta_actualizacion(), solo.load(std::sync::atomic::Ordering::Relaxed)) {
-                    let _ = p.send_event(Ev::Actualizacion(a));
+                let avisar = |a| { let _ = p.send_event(Ev::Actualizacion(a)); };
+                if let Some(a) = actualizador::buscar(&carpeta_actualizacion(), solo.load(std::sync::atomic::Ordering::Relaxed), &avisar) {
+                    avisar(a);
                 }
                 std::thread::sleep(actualizador::CADA);
             }
@@ -5796,6 +5851,14 @@ fn main() {
                         // Se abre en el mismo contenedor (cuenta) que la pestaña de origen
                         let cuenta = app.pestanas.iter().find(|p| p.id == origen).and_then(|p| p.cuenta.clone());
                         app.nueva_pestana_en(Some(url), cuenta);
+                    }
+                }
+                Ev::AbrirEnFondo(origen, url) => {
+                    // Solo desde la pestaña que estás viendo (tú hiciste clic derecho en ella)
+                    if origen == app.activa {
+                        let cuenta = app.pestanas.iter().find(|p| p.id == origen).and_then(|p| p.cuenta.clone());
+                        app.nueva_pestana_con(Some(url), cuenta, false);
+                        config::registrar("pestaña abierta en segundo plano");
                     }
                 }
                 Ev::Titulo(id, t) => {
@@ -6005,6 +6068,9 @@ fn main() {
                 if !por_caida && !app.privada && !config::otras_abiertas() {
                     config::anotar_limpieza(false);
                 }
+                if !por_caida {
+                    app.instalar_al_salir();
+                }
                 terminar(&app.ventana);
             }
         }
@@ -6014,12 +6080,31 @@ fn main() {
                 if app.limpiezas == 0 {
                     config::anotar_limpieza(false);
                 }
+                app.instalar_al_salir();
                 terminar(&app.ventana);
             } else {
                 *flujo = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(50));
             }
         }
     });
+}
+
+#[cfg(test)]
+mod pruebas_catalogo {
+    use super::toca_catalogo;
+    const DIA: u64 = 86400;
+
+    #[test]
+    fn como_mucho_una_vez_por_semana() {
+        let ahora = 100 * DIA;
+        assert!(toca_catalogo(0, 0, ahora)); // Nunca se leyó
+        assert!(toca_catalogo(ahora - 11 * DIA, 0, ahora)); // La lectura buena es vieja y no se ha intentado
+        assert!(!toca_catalogo(ahora - 11 * DIA, ahora - DIA, ahora)); // Falló ayer: hasta dentro de una semana, nada
+        assert!(toca_catalogo(ahora - 11 * DIA, ahora - 7 * DIA, ahora)); // El intento fallido ya tiene una semana
+        assert!(!toca_catalogo(ahora - 2 * DIA, 0, ahora)); // Leída bien hace dos días
+        assert!(!toca_catalogo(ahora + 30 * DIA, ahora - DIA, ahora)); // Fecha del futuro: manda el intento de ayer
+        assert!(toca_catalogo(ahora + 30 * DIA, 0, ahora)); // Solo una fecha del futuro: se lee
+    }
 }
 
 #[cfg(test)]

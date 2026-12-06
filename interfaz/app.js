@@ -806,7 +806,8 @@ window.navegador = {
     b.hidden = !a;
     if (!a) return;
     const [texto, ayuda] = {
-      lista: [`Solus ${a.version} al reabrir`, 'Se instalará la próxima vez que abras Solus. Clic para ver las novedades.'],
+      descargando: [`Descargando Solus ${a.version}…`, 'Se está descargando la versión nueva. Puedes seguir navegando.'],
+      lista: [`Solus ${a.version} al cerrar`, 'Se instalará cuando cierres Solus. Clic para ver las novedades.'],
       disponible: [`Solus ${a.version} disponible`, 'Hay una versión nueva. Clic para descargarla.'],
       instalada: [`Solus actualizado a ${a.version}`, 'Clic para ver las novedades.'],
     }[a.tipo];
@@ -902,7 +903,7 @@ $('#btn-menu').addEventListener('click', (e) => {
     { separador: true },
     // Opcional, apagado por defecto: al abrir Solus vuelven las pestañas que tenías
     { id: 'restaurar_pestanas', texto: 'Guardar pestañas', interruptor: true, encendido: !!(config && config.sesion && config.sesion.restaurar) },
-    // Ahorro de memoria: las pestañas que no miras en 30 min se sueltan (se recargan al volver)
+    // Ahorro de memoria: las pestañas que no miras en 15 min se sueltan (se recargan al volver)
     // Al dejar una pestaña con un video sonando, el video sigue en una ventanita siempre encima
     { id: 'video_flotante', texto: 'Video flotante', interruptor: true, encendido: !(config && config.pestanas && config.pestanas.video_flotante === false) },
     { id: 'liberar_pestanas', texto: 'Liberar pestañas sin usar', interruptor: true, encendido: !(config && config.pestanas && config.pestanas.liberar_minutos === 0) },

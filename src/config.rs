@@ -7,11 +7,14 @@
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
+/// Minutos sin ver una pestaña para liberarla de la memoria (menú ⋯ > "Liberar pestañas sin usar").
+pub const LIBERAR_MINUTOS: u64 = 15;
+
 /// Valores por defecto. Si agregamos opciones nuevas en una
 /// actualización, se suman solas a tu configuración sin borrar nada.
 pub fn por_defecto() -> Value {
     json!({
-        "version": 3,
+        "version": 4,
         "idioma": "en",                 // Idioma de Solus: "en" (inglés, por defecto) o "es" (español)
         "buscador": "https://duckduckgo.com/?q=",
         "privacidad": {
@@ -44,7 +47,7 @@ pub fn por_defecto() -> Value {
         },
         "rapidos": [],                  // Acceso rápido (botón ⚡): [{ "nombre", "url" }], Alt+1…9
         "pestanas": {
-            "liberar_minutos": 30,      // Una pestaña que no ves en este tiempo se libera de la memoria (0 = nunca)
+            "liberar_minutos": LIBERAR_MINUTOS, // Una pestaña que no ves en este tiempo se libera de la memoria (0 = nunca)
             "video_flotante": true      // Al dejar una pestaña con un video sonando, sigue en una ventanita encima
         },
         "actualizaciones": {
@@ -194,16 +197,31 @@ pub fn cargar() -> Value {
             return cfg; // Sin guardar: tu archivo se queda como estaba para que puedas arreglarlo
         }
         if let Ok(mut guardada) = leida {
-            // Versión 3: decidiste guardar las sesiones (el escudo se ocupa de los rastreadores)
-            if guardada["version"].as_u64().unwrap_or(0) < 3 {
-                guardada["privacidad"]["incognito"] = json!(false);
-                guardada["version"] = json!(3);
-            }
+            migrar(&mut guardada);
             mezclar(&mut cfg, &guardada);
         }
     }
     guardar(&cfg); // Así el archivo siempre tiene todas las opciones visibles
     cfg
+}
+
+/// Cambios que se hacen UNA vez en tu archivo al pasar a una versión nueva de Solus.
+fn migrar(guardada: &mut Value) {
+    if !guardada.is_object() {
+        return;
+    }
+    let version = guardada["version"].as_u64().unwrap_or(0);
+    // Versión 3: decidiste guardar las sesiones (el escudo se ocupa de los rastreadores)
+    if version < 3 {
+        guardada["privacidad"]["incognito"] = json!(false);
+    }
+    // Versión 4: las pestañas sin usar se liberan antes (30 minutos era el valor de siempre; apagado se respeta)
+    if version < 4 && guardada["pestanas"]["liberar_minutos"].as_u64() == Some(30) {
+        guardada["pestanas"]["liberar_minutos"] = json!(LIBERAR_MINUTOS);
+    }
+    if version < 4 {
+        guardada["version"] = json!(4);
+    }
 }
 
 pub fn guardar(cfg: &Value) {
@@ -362,4 +380,33 @@ pub fn otras_abiertas() -> bool {
         }
     }
     otras
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn liberar_pasa_de_30_a_15_una_sola_vez() {
+        let mut vieja = json!({ "version": 3, "pestanas": { "liberar_minutos": 30 } });
+        migrar(&mut vieja);
+        assert_eq!(vieja["pestanas"]["liberar_minutos"], json!(LIBERAR_MINUTOS));
+        assert_eq!(vieja["version"], json!(4));
+        // Apagado (0) se respeta
+        let mut apagado = json!({ "version": 3, "pestanas": { "liberar_minutos": 0 } });
+        migrar(&mut apagado);
+        assert_eq!(apagado["pestanas"]["liberar_minutos"], json!(0));
+        // Un archivo ya en la versión 4 no se vuelve a tocar
+        let mut nueva = json!({ "version": 4, "pestanas": { "liberar_minutos": 30 } });
+        migrar(&mut nueva);
+        assert_eq!(nueva["pestanas"]["liberar_minutos"], json!(30));
+        // Lo de antes sigue igual: sin versión, se quita el modo incógnito
+        let mut antigua = json!({ "privacidad": { "incognito": true } });
+        migrar(&mut antigua);
+        assert_eq!(antigua["privacidad"]["incognito"], json!(false));
+        assert_eq!(antigua["version"], json!(4));
+        // Un Solus nuevo ya empieza así
+        assert_eq!(por_defecto()["version"], json!(4));
+        assert_eq!(por_defecto()["pestanas"]["liberar_minutos"], json!(LIBERAR_MINUTOS));
+    }
 }
